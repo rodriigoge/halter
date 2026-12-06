@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Halter",
+    "slug": "halter",
+    "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "scheme": "halter",
+    "icon": "./assets/icon/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios"],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0B0C",
+          "dark": {
+            "image": "./assets/icon/splash-icon.png",
+            "backgroundColor": "#0B0B0C"
+          }
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.halter.app"
+    },
+    "android": {
+      "package": "com.halter.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/adaptive-foreground.png",
+        "monochromeImage": "./assets/icon/adaptive-monochrome.png",
+        "backgroundColor": "#17181B"
+      }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "769e0fb3-3a10-4ce0-b53f-ccd39b8ec534"
+      }
+    },
+    "owner": "rodrigoge"
+  }
+}

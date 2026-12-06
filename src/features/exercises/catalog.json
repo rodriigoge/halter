@@ -1,0 +1,1278 @@
+[
+  {
+    "id": "supino-reto-barra",
+    "name": "Supino reto",
+    "group": "peito",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Barbell_Bench_Press_-_Medium_Grip",
+    "steps": [
+      "Deite com os pés firmes no chão e as escápulas encaixadas no banco.",
+      "Desça a barra controlando até o meio do peito.",
+      "Empurre até estender os braços, sem tirar o quadril do banco."
+    ]
+  },
+  {
+    "id": "supino-inclinado-barra",
+    "name": "Supino inclinado com barra",
+    "group": "peito",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+    "steps": [
+      "Banco a 30–45°, escápulas encaixadas.",
+      "Desça a barra até a parte alta do peito.",
+      "Empurre para cima e um pouco para trás."
+    ]
+  },
+  {
+    "id": "supino-declinado-barra",
+    "name": "Supino declinado",
+    "group": "peito",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Decline_Barbell_Bench_Press",
+    "steps": [
+      "Prenda as pernas no apoio do banco declinado.",
+      "Desça a barra até a parte baixa do peito e empurre de volta."
+    ]
+  },
+  {
+    "id": "supino-reto-halteres",
+    "name": "Supino reto com halteres",
+    "group": "peito",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Dumbbell_Bench_Press",
+    "steps": [
+      "Halteres na linha do peito, cotovelos a cerca de 45° do corpo.",
+      "Empurre até quase encostar os halteres e desça devagar."
+    ]
+  },
+  {
+    "id": "supino-inclinado-halteres",
+    "name": "Supino inclinado com halteres",
+    "group": "peito",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Incline_Dumbbell_Press",
+    "steps": [
+      "Banco a 30–45°, halteres na altura da parte alta do peito.",
+      "Empurre para cima aproximando os halteres e desça controlando."
+    ]
+  },
+  {
+    "id": "supino-maquina",
+    "name": "Supino na máquina",
+    "group": "peito",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Machine_Bench_Press",
+    "steps": [
+      "Ajuste o banco para as pegadas ficarem na linha do peito.",
+      "Empurre sem travar os cotovelos e volte devagar."
+    ]
+  },
+  {
+    "id": "supino-inclinado-maquina",
+    "name": "Supino inclinado na máquina",
+    "group": "peito",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Leverage_Incline_Chest_Press",
+    "steps": [
+      "Costas apoiadas e pegadas na altura da parte alta do peito.",
+      "Empurre para cima e para a frente, voltando com controle."
+    ]
+  },
+  {
+    "id": "supino-smith",
+    "name": "Supino no Smith",
+    "group": "peito",
+    "equipment": "smith",
+    "knee": "baixo",
+    "source": "Smith_Machine_Bench_Press",
+    "steps": [
+      "Posicione o banco para a barra descer no meio do peito.",
+      "Destrave, desça controlando e empurre."
+    ]
+  },
+  {
+    "id": "voador",
+    "name": "Voador (peck deck)",
+    "group": "peito",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Butterfly",
+    "steps": [
+      "Costas no encosto e cotovelos levemente flexionados.",
+      "Feche os braços à frente do peito e abra devagar até sentir o alongamento."
+    ]
+  },
+  {
+    "id": "crucifixo-halteres",
+    "name": "Crucifixo com halteres",
+    "group": "peito",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Dumbbell_Flyes",
+    "steps": [
+      "Braços estendidos acima do peito, cotovelos levemente dobrados.",
+      "Abra os braços em arco até a linha do peito e volte."
+    ]
+  },
+  {
+    "id": "crucifixo-inclinado",
+    "name": "Crucifixo inclinado",
+    "group": "peito",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Incline_Dumbbell_Flyes",
+    "steps": [
+      "Banco a 30°, halteres acima do peito.",
+      "Abra em arco sem descer além do ombro e feche contraindo o peito."
+    ]
+  },
+  {
+    "id": "crossover",
+    "name": "Crossover na polia",
+    "group": "peito",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Cable_Crossover",
+    "steps": [
+      "Polias altas, um passo à frente, tronco levemente inclinado.",
+      "Traga as mãos juntas à frente do quadril e volte controlando."
+    ]
+  },
+  {
+    "id": "crossover-baixo",
+    "name": "Crossover de baixo para cima",
+    "group": "peito",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Low_Cable_Crossover",
+    "steps": [
+      "Polias baixas, braços ao lado do corpo.",
+      "Suba as mãos em arco até a altura do peito."
+    ]
+  },
+  {
+    "id": "flexao",
+    "name": "Flexão de braço",
+    "group": "peito",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Pushups",
+    "steps": [
+      "Mãos um pouco além da largura dos ombros, corpo reto.",
+      "Desça o peito até perto do chão e empurre."
+    ]
+  },
+  {
+    "id": "paralelas",
+    "name": "Mergulho nas paralelas",
+    "group": "triceps",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Dips_-_Triceps_Version",
+    "steps": [
+      "Braços estendidos nas barras, tronco reto.",
+      "Desça até os cotovelos formarem 90° e suba."
+    ]
+  },
+
+  {
+    "id": "puxador-frontal",
+    "name": "Puxador frontal (pulldown)",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Wide-Grip_Lat_Pulldown",
+    "steps": [
+      "Pegada aberta, coxas presas no apoio.",
+      "Puxe a barra até a parte alta do peito, levando os cotovelos para baixo.",
+      "Suba controlando até estender os braços."
+    ]
+  },
+  {
+    "id": "puxador-supinado",
+    "name": "Puxador supinado",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Underhand_Cable_Pulldowns",
+    "steps": [
+      "Pegada com as palmas para você, na largura dos ombros.",
+      "Puxe até o peito e volte devagar."
+    ]
+  },
+  {
+    "id": "puxador-triangulo",
+    "name": "Puxador com triângulo",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "V-Bar_Pulldown",
+    "steps": [
+      "Segure o triângulo com as palmas frente a frente.",
+      "Puxe até o peito, inclinando levemente o tronco."
+    ]
+  },
+  {
+    "id": "puxador-unilateral",
+    "name": "Puxador unilateral",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "One_Arm_Lat_Pulldown",
+    "steps": [
+      "Segure a pegada com uma mão, braço estendido.",
+      "Puxe levando o cotovelo em direção ao quadril e volte."
+    ]
+  },
+  {
+    "id": "barra-fixa",
+    "name": "Barra fixa",
+    "group": "costas",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Pullups",
+    "steps": [
+      "Pegada pronada um pouco além dos ombros.",
+      "Suba até o queixo passar a barra e desça até estender."
+    ]
+  },
+  {
+    "id": "remada-baixa",
+    "name": "Remada baixa (puxador baixo)",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Seated_Cable_Rows",
+    "steps": [
+      "Sente com joelhos levemente flexionados e tronco ereto.",
+      "Puxe o triângulo até o abdômen, juntando as escápulas.",
+      "Volte estendendo os braços sem arredondar as costas."
+    ]
+  },
+  {
+    "id": "remada-unilateral-polia",
+    "name": "Remada unilateral na polia",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Seated_One-arm_Cable_Pulley_Rows",
+    "steps": [
+      "Sentado, uma mão na pegada.",
+      "Puxe girando levemente o tronco e volte."
+    ]
+  },
+  {
+    "id": "remada-curvada",
+    "name": "Remada curvada com barra",
+    "group": "costas",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Bent_Over_Barbell_Row",
+    "steps": [
+      "Tronco inclinado à frente, costas retas, joelhos levemente flexionados.",
+      "Puxe a barra até o abdômen e desça controlando."
+    ]
+  },
+  {
+    "id": "serrote",
+    "name": "Remada unilateral com halter (serrote)",
+    "group": "costas",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "One-Arm_Dumbbell_Row",
+    "steps": [
+      "Apoie mão e joelho no banco, costas retas.",
+      "Puxe o halter até a lateral do quadril e desça."
+    ]
+  },
+  {
+    "id": "remada-cavalinho",
+    "name": "Remada cavalinho",
+    "group": "costas",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "T-Bar_Row_with_Handle",
+    "steps": [
+      "Tronco inclinado, peito aberto.",
+      "Puxe a pegada até o peito e desça devagar."
+    ]
+  },
+  {
+    "id": "remada-maquina",
+    "name": "Remada na máquina",
+    "group": "costas",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Leverage_High_Row",
+    "steps": [
+      "Peito no apoio, braços estendidos.",
+      "Puxe as pegadas juntando as escápulas e volte."
+    ]
+  },
+  {
+    "id": "pulldown-braco-reto",
+    "name": "Pulldown com braços estendidos",
+    "group": "costas",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Straight-Arm_Pulldown",
+    "steps": [
+      "Em pé, braços estendidos segurando a barra na polia alta.",
+      "Leve a barra até as coxas sem dobrar os cotovelos."
+    ]
+  },
+  {
+    "id": "pullover",
+    "name": "Pullover com halter",
+    "group": "costas",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Straight-Arm_Dumbbell_Pullover",
+    "steps": [
+      "Deitado, segure um halter acima do peito.",
+      "Leve para trás da cabeça em arco e volte."
+    ]
+  },
+  {
+    "id": "levantamento-terra",
+    "name": "Levantamento terra",
+    "group": "costas",
+    "equipment": "barra",
+    "knee": "médio",
+    "source": "Barbell_Deadlift",
+    "steps": [
+      "Barra junto às canelas, costas retas.",
+      "Suba estendendo quadril e joelhos juntos, sem arredondar a lombar."
+    ]
+  },
+  {
+    "id": "hiperextensao",
+    "name": "Hiperextensão lombar",
+    "group": "costas",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Hyperextensions_With_No_Hyperextension_Bench",
+    "steps": [
+      "Quadril no apoio, tronco para baixo.",
+      "Suba até alinhar o tronco com as pernas, sem hiperestender."
+    ]
+  },
+  {
+    "id": "encolhimento",
+    "name": "Encolhimento com halteres",
+    "group": "costas",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Dumbbell_Shrug",
+    "steps": [
+      "Em pé, halteres ao lado do corpo.",
+      "Eleve os ombros em direção às orelhas e desça."
+    ]
+  },
+
+  {
+    "id": "desenvolvimento-halteres",
+    "name": "Desenvolvimento com halteres sentado",
+    "group": "ombros",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Seated_Dumbbell_Press",
+    "steps": [
+      "Sentado, costas apoiadas, halteres na altura das orelhas.",
+      "Empurre para cima sem bater os halteres e desça."
+    ]
+  },
+  {
+    "id": "desenvolvimento-barra",
+    "name": "Desenvolvimento com barra",
+    "group": "ombros",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Seated_Barbell_Military_Press",
+    "steps": [
+      "Sentado, barra na altura do queixo.",
+      "Empurre acima da cabeça e desça controlando."
+    ]
+  },
+  {
+    "id": "desenvolvimento-maquina",
+    "name": "Desenvolvimento na máquina",
+    "group": "ombros",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Machine_Shoulder_Military_Press",
+    "steps": [
+      "Ajuste o banco para as pegadas ficarem na altura dos ombros.",
+      "Empurre para cima e volte devagar."
+    ]
+  },
+  {
+    "id": "arnold",
+    "name": "Desenvolvimento Arnold",
+    "group": "ombros",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Arnold_Dumbbell_Press",
+    "steps": [
+      "Comece com as palmas para você na altura do peito.",
+      "Gire os punhos enquanto empurra para cima."
+    ]
+  },
+  {
+    "id": "elevacao-lateral",
+    "name": "Elevação lateral",
+    "group": "ombros",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Side_Lateral_Raise",
+    "steps": [
+      "Em pé, halteres ao lado do corpo.",
+      "Eleve os braços até a linha dos ombros, cotovelos levemente dobrados."
+    ]
+  },
+  {
+    "id": "elevacao-lateral-sentada",
+    "name": "Elevação lateral sentada",
+    "group": "ombros",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Seated_Side_Lateral_Raise",
+    "steps": [
+      "Sentado na ponta do banco, tronco ereto.",
+      "Eleve os halteres até a linha dos ombros e desça devagar."
+    ]
+  },
+  {
+    "id": "elevacao-lateral-polia",
+    "name": "Elevação lateral na polia",
+    "group": "ombros",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Standing_Low-Pulley_Deltoid_Raise",
+    "steps": [
+      "De lado para a polia baixa, pegada na mão de fora.",
+      "Eleve o braço até a linha do ombro."
+    ]
+  },
+  {
+    "id": "elevacao-frontal",
+    "name": "Elevação frontal",
+    "group": "ombros",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Front_Dumbbell_Raise",
+    "steps": [
+      "Halteres à frente das coxas.",
+      "Eleve até a altura dos ombros e desça controlando."
+    ]
+  },
+  {
+    "id": "crucifixo-inverso-maquina",
+    "name": "Crucifixo inverso no voador",
+    "group": "ombros",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Reverse_Machine_Flyes",
+    "steps": [
+      "Peito no encosto do voador, braços à frente.",
+      "Abra os braços para trás juntando as escápulas e volte."
+    ]
+  },
+  {
+    "id": "crucifixo-inverso-halteres",
+    "name": "Crucifixo inverso com halteres",
+    "group": "ombros",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Reverse_Flyes",
+    "steps": [
+      "Tronco inclinado à frente, halteres pendurados.",
+      "Abra os braços para os lados até a linha dos ombros."
+    ]
+  },
+  {
+    "id": "face-pull",
+    "name": "Face pull",
+    "group": "ombros",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Face_Pull",
+    "steps": [
+      "Corda na polia alta, na altura do rosto.",
+      "Puxe em direção à testa abrindo os cotovelos."
+    ]
+  },
+  {
+    "id": "remada-alta",
+    "name": "Remada alta",
+    "group": "ombros",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Upright_Barbell_Row",
+    "steps": [
+      "Barra à frente das coxas, pegada fechada.",
+      "Suba a barra rente ao corpo até a altura do peito."
+    ]
+  },
+
+  {
+    "id": "rosca-direta",
+    "name": "Rosca direta com barra",
+    "group": "biceps",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Barbell_Curl",
+    "steps": [
+      "Em pé, cotovelos junto ao corpo.",
+      "Suba a barra flexionando os cotovelos e desça devagar."
+    ]
+  },
+  {
+    "id": "rosca-w",
+    "name": "Rosca com barra W",
+    "group": "biceps",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "EZ-Bar_Curl",
+    "steps": [
+      "Segure a barra W na parte inclinada.",
+      "Suba e desça sem balançar o tronco."
+    ]
+  },
+  {
+    "id": "rosca-alternada",
+    "name": "Rosca alternada com halteres",
+    "group": "biceps",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Dumbbell_Alternate_Bicep_Curl",
+    "steps": [
+      "Halteres ao lado do corpo, palmas para dentro.",
+      "Suba um braço de cada vez girando a palma para cima."
+    ]
+  },
+  {
+    "id": "rosca-martelo",
+    "name": "Rosca martelo",
+    "group": "biceps",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Hammer_Curls",
+    "steps": [
+      "Palmas voltadas uma para a outra.",
+      "Suba os halteres sem girar os punhos e desça."
+    ]
+  },
+  {
+    "id": "rosca-scott",
+    "name": "Rosca Scott",
+    "group": "biceps",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Preacher_Curl",
+    "steps": [
+      "Braços apoiados no banco Scott.",
+      "Suba a barra e desça até quase estender os cotovelos."
+    ]
+  },
+  {
+    "id": "rosca-scott-maquina",
+    "name": "Rosca Scott na máquina",
+    "group": "biceps",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Machine_Preacher_Curls",
+    "steps": [
+      "Braços no apoio, pegadas na mão.",
+      "Flexione os cotovelos e volte devagar."
+    ]
+  },
+  {
+    "id": "rosca-maquina",
+    "name": "Rosca unilateral na máquina",
+    "group": "biceps",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Machine_Bicep_Curl",
+    "steps": [
+      "Ajuste o banco para o cotovelo ficar no eixo da máquina.",
+      "Flexione um braço de cada vez."
+    ]
+  },
+  {
+    "id": "rosca-concentrada",
+    "name": "Rosca concentrada",
+    "group": "biceps",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Concentration_Curls",
+    "steps": [
+      "Sentado, cotovelo apoiado na parte interna da coxa.",
+      "Suba o halter até o ombro e desça."
+    ]
+  },
+  {
+    "id": "rosca-inclinada",
+    "name": "Rosca no banco inclinado",
+    "group": "biceps",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Incline_Dumbbell_Curl",
+    "steps": [
+      "Recostado num banco inclinado, braços pendurados.",
+      "Flexione os cotovelos sem tirá-los do lugar."
+    ]
+  },
+  {
+    "id": "rosca-polia",
+    "name": "Rosca na polia",
+    "group": "biceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Standing_Biceps_Cable_Curl",
+    "steps": [
+      "Barra na polia baixa, cotovelos junto ao corpo.",
+      "Suba a barra e desça controlando."
+    ]
+  },
+  {
+    "id": "rosca-martelo-corda",
+    "name": "Rosca martelo na corda",
+    "group": "biceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Cable_Hammer_Curls_-_Rope_Attachment",
+    "steps": [
+      "Corda na polia baixa, palmas frente a frente.",
+      "Suba a corda até os ombros e desça."
+    ]
+  },
+  {
+    "id": "rosca-inversa",
+    "name": "Rosca inversa",
+    "group": "biceps",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Reverse_Barbell_Curl",
+    "steps": [
+      "Pegada pronada (palmas para baixo).",
+      "Suba a barra flexionando os cotovelos."
+    ]
+  },
+
+  {
+    "id": "triceps-polia-barra",
+    "name": "Tríceps na polia (barra)",
+    "group": "triceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Triceps_Pushdown",
+    "steps": [
+      "Cotovelos junto ao corpo, barra na altura do peito.",
+      "Estenda os braços até embaixo e volte sem abrir os cotovelos."
+    ]
+  },
+  {
+    "id": "triceps-corda",
+    "name": "Tríceps corda",
+    "group": "triceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Triceps_Pushdown_-_Rope_Attachment",
+    "steps": [
+      "Corda na polia alta, cotovelos fixos.",
+      "Estenda e abra a corda no final do movimento."
+    ]
+  },
+  {
+    "id": "triceps-v",
+    "name": "Tríceps com barra V",
+    "group": "triceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Triceps_Pushdown_-_V-Bar_Attachment",
+    "steps": ["Barra V na polia alta.", "Estenda os cotovelos e volte devagar."]
+  },
+  {
+    "id": "triceps-unilateral-polia",
+    "name": "Tríceps unilateral na polia",
+    "group": "triceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Cable_One_Arm_Tricep_Extension",
+    "steps": [
+      "Pegada única na polia alta.",
+      "Estenda um braço de cada vez com o cotovelo fixo."
+    ]
+  },
+  {
+    "id": "triceps-invertido",
+    "name": "Tríceps invertido na polia",
+    "group": "triceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Reverse_Grip_Triceps_Pushdown",
+    "steps": ["Pegada supinada na barra.", "Estenda os cotovelos e volte."]
+  },
+  {
+    "id": "triceps-frances-corda",
+    "name": "Tríceps francês na corda",
+    "group": "triceps",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Triceps_Overhead_Extension_with_Rope",
+    "steps": [
+      "De costas para a polia, corda atrás da cabeça.",
+      "Estenda os braços à frente e acima."
+    ]
+  },
+  {
+    "id": "triceps-frances-halter",
+    "name": "Tríceps francês com halter",
+    "group": "triceps",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Standing_Dumbbell_Triceps_Extension",
+    "steps": [
+      "Halter seguro com as duas mãos acima da cabeça.",
+      "Desça atrás da cabeça e estenda."
+    ]
+  },
+  {
+    "id": "triceps-testa",
+    "name": "Tríceps testa",
+    "group": "triceps",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "EZ-Bar_Skullcrusher",
+    "steps": [
+      "Deitado, barra W acima do peito.",
+      "Flexione os cotovelos levando a barra à testa e estenda."
+    ]
+  },
+  {
+    "id": "triceps-coice",
+    "name": "Tríceps coice",
+    "group": "triceps",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Tricep_Dumbbell_Kickback",
+    "steps": [
+      "Tronco inclinado, braço junto ao corpo.",
+      "Estenda o cotovelo para trás e volte."
+    ]
+  },
+  {
+    "id": "triceps-maquina",
+    "name": "Tríceps na máquina",
+    "group": "triceps",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Machine_Triceps_Extension",
+    "steps": ["Cotovelos apoiados.", "Estenda os braços e volte devagar."]
+  },
+  {
+    "id": "triceps-banco",
+    "name": "Tríceps no banco",
+    "group": "triceps",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Bench_Dips",
+    "steps": [
+      "Mãos na beira do banco, pernas à frente.",
+      "Desça dobrando os cotovelos e suba."
+    ]
+  },
+  {
+    "id": "supino-fechado",
+    "name": "Supino fechado",
+    "group": "triceps",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Close-Grip_Barbell_Bench_Press",
+    "steps": [
+      "Pegada na largura dos ombros.",
+      "Desça com os cotovelos junto ao corpo e empurre."
+    ]
+  },
+
+  {
+    "id": "abdominal-declinado",
+    "name": "Abdominal no banco declinado",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Decline_Crunch",
+    "steps": [
+      "Pernas presas no banco declinado.",
+      "Enrole o tronco para cima e desça devagar."
+    ]
+  },
+  {
+    "id": "abdominal-supra",
+    "name": "Abdominal supra",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Crunches",
+    "steps": [
+      "Deitado, joelhos dobrados.",
+      "Tire as escápulas do chão contraindo o abdômen."
+    ]
+  },
+  {
+    "id": "elevacao-pernas",
+    "name": "Elevação de pernas (abdominal infra)",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Flat_Bench_Lying_Leg_Raise",
+    "steps": [
+      "Deitado, mãos segurando o banco.",
+      "Eleve as pernas estendidas até 90° e desça sem encostar."
+    ]
+  },
+  {
+    "id": "elevacao-pernas-barra",
+    "name": "Elevação de pernas na barra",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Hanging_Leg_Raise",
+    "steps": [
+      "Pendurado na barra.",
+      "Eleve as pernas até a linha do quadril e desça."
+    ]
+  },
+  {
+    "id": "abdominal-maquina",
+    "name": "Abdominal na máquina",
+    "group": "abdomen",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Ab_Crunch_Machine",
+    "steps": [
+      "Sente e segure as pegadas.",
+      "Flexione o tronco contraindo o abdômen."
+    ]
+  },
+  {
+    "id": "abdominal-polia",
+    "name": "Abdominal na polia",
+    "group": "abdomen",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Cable_Crunch",
+    "steps": [
+      "Ajoelhado, corda atrás da cabeça.",
+      "Flexione o tronco em direção ao chão."
+    ]
+  },
+  {
+    "id": "prancha",
+    "name": "Prancha",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Plank",
+    "steps": [
+      "Antebraços no chão, corpo reto da cabeça aos pés.",
+      "Segure a posição sem deixar o quadril cair."
+    ]
+  },
+  {
+    "id": "abdominal-reverso",
+    "name": "Abdominal reverso",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Reverse_Crunch",
+    "steps": [
+      "Deitado, joelhos dobrados acima do quadril.",
+      "Leve os joelhos ao peito tirando o quadril do chão."
+    ]
+  },
+  {
+    "id": "abdominal-obliquo",
+    "name": "Abdominal oblíquo",
+    "group": "abdomen",
+    "equipment": "peso do corpo",
+    "knee": "baixo",
+    "source": "Oblique_Crunches",
+    "steps": [
+      "Deitado de lado, joelhos dobrados.",
+      "Eleve o tronco lateralmente."
+    ]
+  },
+  {
+    "id": "pallof",
+    "name": "Pallof press",
+    "group": "abdomen",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "Pallof_Press",
+    "steps": [
+      "De lado para a polia, pegada no peito.",
+      "Estenda os braços à frente sem deixar o tronco girar."
+    ]
+  },
+
+  {
+    "id": "agachamento-maquina",
+    "name": "Agachamento na máquina (hack)",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "máquina",
+    "knee": "médio",
+    "source": "Hack_Squat",
+    "steps": [
+      "Costas no apoio, pés na largura do quadril.",
+      "Desça até onde o joelho fica confortável e suba empurrando a plataforma."
+    ]
+  },
+  {
+    "id": "agachamento-smith",
+    "name": "Agachamento no Smith",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "smith",
+    "knee": "médio",
+    "source": "Smith_Machine_Squat",
+    "steps": [
+      "Barra apoiada nos trapézios, pés um pouco à frente.",
+      "Desça mantendo o tronco firme e suba."
+    ]
+  },
+  {
+    "id": "agachamento-livre",
+    "name": "Agachamento livre",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "barra",
+    "knee": "alto",
+    "source": "Barbell_Squat",
+    "steps": [
+      "Barra nos trapézios, pés na largura dos ombros.",
+      "Desça com o quadril para trás e suba sem deixar os joelhos entrarem."
+    ]
+  },
+  {
+    "id": "agachamento-frontal",
+    "name": "Agachamento frontal",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "barra",
+    "knee": "alto",
+    "source": "Front_Barbell_Squat",
+    "steps": [
+      "Barra apoiada na frente dos ombros.",
+      "Desça com o tronco ereto e suba."
+    ]
+  },
+  {
+    "id": "agachamento-goblet",
+    "name": "Agachamento com halter (goblet)",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "halteres",
+    "knee": "médio",
+    "source": "Dumbbell_Squat",
+    "steps": [
+      "Segure o halter junto ao peito.",
+      "Agache até onde for confortável e suba."
+    ]
+  },
+  {
+    "id": "leg-press-45",
+    "name": "Leg press 45°",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "máquina",
+    "knee": "médio",
+    "source": "Leg_Press",
+    "steps": [
+      "Pés na largura do quadril no meio da plataforma.",
+      "Desça até cerca de 90° nos joelhos e empurre sem travá-los."
+    ]
+  },
+  {
+    "id": "leg-press-unilateral",
+    "name": "Leg press unilateral",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "máquina",
+    "knee": "médio",
+    "source": "Leg_Press",
+    "steps": [
+      "Um pé no centro da plataforma.",
+      "Desça controlando e empurre sem travar o joelho."
+    ]
+  },
+  {
+    "id": "cadeira-extensora",
+    "name": "Cadeira extensora",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "máquina",
+    "knee": "alto",
+    "source": "Leg_Extensions",
+    "steps": [
+      "Ajuste o rolo logo acima dos tornozelos.",
+      "Estenda os joelhos e desça devagar. Com LCA operado, prefira amplitude parcial."
+    ]
+  },
+  {
+    "id": "cadeira-extensora-unilateral",
+    "name": "Cadeira extensora unilateral",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "máquina",
+    "knee": "alto",
+    "source": "Single-Leg_Leg_Extension",
+    "steps": [
+      "Uma perna de cada vez.",
+      "Estenda até onde o joelho fica confortável e desça controlando."
+    ]
+  },
+  {
+    "id": "afundo",
+    "name": "Afundo com halteres",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "halteres",
+    "knee": "alto",
+    "source": "Dumbbell_Lunges",
+    "steps": [
+      "Dê um passo à frente.",
+      "Desça o joelho de trás em direção ao chão e volte."
+    ]
+  },
+  {
+    "id": "bulgaro",
+    "name": "Agachamento búlgaro",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "halteres",
+    "knee": "alto",
+    "source": "Split_Squat_with_Dumbbells",
+    "steps": [
+      "Pé de trás apoiado num banco.",
+      "Desça com o tronco firme e suba pela perna da frente."
+    ]
+  },
+  {
+    "id": "subida-banco",
+    "name": "Subida no banco",
+    "group": "pernas",
+    "sub": "quadriceps",
+    "equipment": "halteres",
+    "knee": "médio",
+    "source": "Dumbbell_Step_Ups",
+    "steps": [
+      "Pé inteiro apoiado no banco.",
+      "Suba empurrando pela perna de cima e desça devagar."
+    ]
+  },
+  {
+    "id": "cadeira-flexora",
+    "name": "Cadeira flexora",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Seated_Leg_Curl",
+    "steps": [
+      "Rolo logo acima dos calcanhares, coxas presas.",
+      "Flexione os joelhos e volte devagar."
+    ]
+  },
+  {
+    "id": "mesa-flexora",
+    "name": "Mesa flexora",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Lying_Leg_Curls",
+    "steps": [
+      "Deitado de bruços, rolo nos calcanhares.",
+      "Flexione os joelhos sem tirar o quadril do banco."
+    ]
+  },
+  {
+    "id": "flexora-em-pe",
+    "name": "Flexora em pé",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Standing_Leg_Curl",
+    "steps": [
+      "Uma perna de cada vez.",
+      "Flexione o joelho e volte controlando."
+    ]
+  },
+  {
+    "id": "stiff-barra",
+    "name": "Stiff com barra",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Stiff-Legged_Barbell_Deadlift",
+    "steps": [
+      "Joelhos levemente flexionados, costas retas.",
+      "Desça a barra rente às pernas levando o quadril para trás e suba."
+    ]
+  },
+  {
+    "id": "stiff-halteres",
+    "name": "Stiff com halteres",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "halteres",
+    "knee": "baixo",
+    "source": "Stiff-Legged_Dumbbell_Deadlift",
+    "steps": [
+      "Halteres à frente das coxas.",
+      "Incline o tronco com o quadril para trás e volte."
+    ]
+  },
+  {
+    "id": "terra-romeno",
+    "name": "Levantamento terra romeno",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Romanian_Deadlift",
+    "steps": [
+      "Barra nas mãos, joelhos levemente dobrados.",
+      "Desça até a metade da canela e suba contraindo glúteos."
+    ]
+  },
+  {
+    "id": "bom-dia",
+    "name": "Bom dia",
+    "group": "pernas",
+    "sub": "posterior",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Good_Morning",
+    "steps": [
+      "Barra nos trapézios.",
+      "Incline o tronco com o quadril para trás e volte."
+    ]
+  },
+  {
+    "id": "elevacao-pelvica",
+    "name": "Elevação pélvica",
+    "group": "pernas",
+    "sub": "gluteos",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Barbell_Hip_Thrust",
+    "steps": [
+      "Costas apoiadas no banco, barra sobre o quadril.",
+      "Suba o quadril até alinhar com o tronco e desça."
+    ]
+  },
+  {
+    "id": "ponte-gluteo",
+    "name": "Ponte de glúteo",
+    "group": "pernas",
+    "sub": "gluteos",
+    "equipment": "barra",
+    "knee": "baixo",
+    "source": "Barbell_Glute_Bridge",
+    "steps": [
+      "Deitado no chão, barra sobre o quadril.",
+      "Eleve o quadril contraindo os glúteos."
+    ]
+  },
+  {
+    "id": "gluteo-polia",
+    "name": "Glúteo na polia (coice)",
+    "group": "pernas",
+    "sub": "gluteos",
+    "equipment": "polia",
+    "knee": "baixo",
+    "source": "One-Legged_Cable_Kickback",
+    "steps": [
+      "Tornozeleira na polia baixa.",
+      "Leve a perna para trás sem arquear a lombar."
+    ]
+  },
+  {
+    "id": "cadeira-abdutora",
+    "name": "Cadeira abdutora",
+    "group": "pernas",
+    "sub": "gluteos",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Thigh_Abductor",
+    "steps": [
+      "Sentado, apoios na parte de fora dos joelhos.",
+      "Abra as pernas e volte devagar."
+    ]
+  },
+  {
+    "id": "cadeira-adutora",
+    "name": "Cadeira adutora",
+    "group": "pernas",
+    "sub": "adutores",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Thigh_Adductor",
+    "steps": [
+      "Sentado, apoios na parte de dentro dos joelhos.",
+      "Feche as pernas e volte devagar."
+    ]
+  },
+  {
+    "id": "panturrilha-maquina",
+    "name": "Panturrilha na máquina",
+    "group": "pernas",
+    "sub": "panturrilha",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Standing_Calf_Raises",
+    "steps": [
+      "Ombros sob o apoio, ponta dos pés na plataforma.",
+      "Suba na ponta dos pés e desça alongando."
+    ]
+  },
+  {
+    "id": "panturrilha-sentado",
+    "name": "Panturrilha sentado",
+    "group": "pernas",
+    "sub": "panturrilha",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Seated_Calf_Raise",
+    "steps": [
+      "Sentado, apoio sobre as coxas.",
+      "Eleve os calcanhares e desça devagar."
+    ]
+  },
+  {
+    "id": "panturrilha-leg-press",
+    "name": "Panturrilha no leg press",
+    "group": "pernas",
+    "sub": "panturrilha",
+    "equipment": "máquina",
+    "knee": "baixo",
+    "source": "Calf_Press_On_The_Leg_Press_Machine",
+    "steps": [
+      "Ponta dos pés na borda da plataforma, joelhos estendidos.",
+      "Empurre com a ponta dos pés e volte."
+    ]
+  }
+]
