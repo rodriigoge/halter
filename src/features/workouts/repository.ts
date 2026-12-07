@@ -1,6 +1,7 @@
 import { supabase } from '../../shared/supabase/client';
 import type {
   BodyWeightRow,
+  CardioRow,
   PlanExerciseRow,
   PlanRow,
   SessionRow,
@@ -8,6 +9,8 @@ import type {
 } from '../../shared/supabase/database.types';
 import type {
   BodyWeight,
+  CardioKind,
+  CardioLog,
   Plan,
   PlanDraft,
   Session,
@@ -49,6 +52,7 @@ export function toPlans(plans: PlanRow[], items: PlanExerciseRow[]): Plan[] {
           repsMin: i.reps_min,
           repsMax: i.reps_max,
           note: i.note,
+          linkNext: i.link_next ?? false,
         })),
     }))
     .sort(
@@ -75,6 +79,20 @@ const toSet = (r: SetRow): SetLog => ({
   kneePain: r.knee_pain,
 });
 
+const nullableNumber = (v: number | string | null) =>
+  v === null ? null : Number(v);
+
+const toCardio = (r: CardioRow): CardioLog => ({
+  id: r.id,
+  sessionId: r.session_id,
+  kind: r.kind as CardioKind,
+  durationMin: Number(r.duration_min),
+  distanceKm: nullableNumber(r.distance_km),
+  speedKmh: nullableNumber(r.speed_kmh),
+  inclinePct: nullableNumber(r.incline_pct),
+  level: r.level,
+});
+
 const toWeight = (r: BodyWeightRow): BodyWeight => ({
   id: r.id,
   date: r.date,
@@ -99,7 +117,7 @@ async function allRows<T>(
 
 export async function loadAll(): Promise<WorkoutData> {
   try {
-    const [plans, items, sessions, sets, weights] = await Promise.all([
+    const [plans, items, sessions, sets, cardio, weights] = await Promise.all([
       allRows<PlanRow>((a, b) =>
         supabase.from('halter_plans').select('*').order('position').range(a, b),
       ),
@@ -120,6 +138,9 @@ export async function loadAll(): Promise<WorkoutData> {
       allRows<SetRow>((a, b) =>
         supabase.from('halter_sets').select('*').order('id').range(a, b),
       ),
+      allRows<CardioRow>((a, b) =>
+        supabase.from('halter_cardio').select('*').order('id').range(a, b),
+      ),
       allRows<BodyWeightRow>((a, b) =>
         supabase
           .from('halter_body_weights')
@@ -132,6 +153,7 @@ export async function loadAll(): Promise<WorkoutData> {
       plans: toPlans(plans, items),
       sessions: sessions.map(toSession),
       sets: sets.map(toSet),
+      cardio: cardio.map(toCardio),
       weights: weights.map(toWeight),
     };
   } catch (error) {
@@ -153,6 +175,7 @@ export async function savePlan(draft: PlanDraft, position: number) {
         repsMin: e.repsMin,
         repsMax: e.repsMax,
         note: e.note ?? '',
+        linkNext: e.linkNext ?? false,
       })),
     });
     if (error) throw error;
@@ -180,11 +203,14 @@ export type FinishedSet = {
   kneePain: number | null;
 };
 
+export type FinishedCardio = Omit<CardioLog, 'id' | 'sessionId'>;
+
 export async function finishSession(input: {
   planId: string | null;
   date: string;
   startedAt: string;
   sets: FinishedSet[];
+  cardio: FinishedCardio | null;
 }) {
   try {
     const { data, error } = await supabase.rpc('halter_finish_session', {
@@ -192,6 +218,7 @@ export async function finishSession(input: {
       p_date: input.date,
       p_started_at: input.startedAt,
       p_sets: input.sets,
+      p_cardio: input.cardio,
     });
     if (error) throw error;
     return data;

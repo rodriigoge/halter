@@ -10,6 +10,8 @@ export type PlanExercise = {
   repsMin: number;
   repsMax: number;
   note: string | null;
+  /** Done together with the next exercise (bi-set / tri-set). */
+  linkNext: boolean;
 };
 
 export type Plan = {
@@ -42,6 +44,19 @@ export type SetLog = {
   kneePain: number | null;
 };
 
+export type CardioKind = 'esteira' | 'bike';
+
+export type CardioLog = {
+  id: string;
+  sessionId: string;
+  kind: CardioKind;
+  durationMin: number;
+  distanceKm: number | null;
+  speedKmh: number | null;
+  inclinePct: number | null;
+  level: number | null;
+};
+
 export type BodyWeight = {
   id: string;
   date: string;
@@ -53,6 +68,7 @@ export type WorkoutData = {
   plans: Plan[];
   sessions: Session[];
   sets: SetLog[];
+  cardio: CardioLog[];
   weights: BodyWeight[];
 };
 
@@ -60,6 +76,7 @@ export const EMPTY_DATA: WorkoutData = {
   plans: [],
   sessions: [],
   sets: [],
+  cardio: [],
   weights: [],
 };
 
@@ -69,19 +86,38 @@ export type PlanDraft = {
   letter: string;
   title: string;
   weekday: number | null;
-  exercises: Omit<PlanExercise, 'id' | 'position'>[];
+  exercises: (Omit<PlanExercise, 'id' | 'position' | 'linkNext'> & {
+    linkNext?: boolean;
+  })[];
+};
+
+/** The cardio typed during a workout; saved only when marked done. */
+export type DraftCardio = {
+  kind: CardioKind;
+  durationMin: number;
+  distanceKm: number;
+  speedKmh: number;
+  inclinePct: number;
+  level: number;
+  done: boolean;
 };
 
 /** The workout in progress, kept on the device until it is finished. */
 export type ActiveWorkout = {
   planId: string;
   startedAt: string;
-  /** Index into the plan's exercises. */
+  /**
+   * Index into the workout steps: the plan's blocks (single exercises,
+   * bi-sets, tri-sets), then the abs step, then the cardio step.
+   */
   current: number;
   /** Per exercise id: the sets typed so far. */
   logs: Record<string, DraftSet[]>;
   /** Per exercise id: RIR and knee pain of the exercise. */
   feel: Record<string, { rir: number | null; kneePain: number | null }>;
+  /** Abs exercise chosen for the abs step; its sets live in `logs`. */
+  absId?: string | null;
+  cardio?: DraftCardio;
 };
 
 export type DraftSet = { reps: number; weightKg: number; done: boolean };

@@ -36,6 +36,7 @@ export type PlanExerciseRow = {
   reps_min: number;
   reps_max: number;
   note: string | null;
+  link_next: boolean;
 };
 
 export type SessionRow = {
@@ -61,6 +62,19 @@ export type SetRow = {
   created_at: string;
 };
 
+export type CardioRow = {
+  id: string;
+  user_id: string;
+  session_id: string;
+  kind: string;
+  duration_min: number;
+  distance_km: number | null;
+  speed_kmh: number | null;
+  incline_pct: number | null;
+  level: number | null;
+  created_at: string;
+};
+
 export type BodyWeightRow = {
   id: string;
   user_id: string;
@@ -79,6 +93,7 @@ export type Database = {
         SetRow,
         'session_id' | 'exercise_id' | 'set_number' | 'reps'
       >;
+      halter_cardio: Table<CardioRow, 'session_id' | 'kind' | 'duration_min'>;
       halter_body_weights: Table<BodyWeightRow, 'date' | 'weight_kg'>;
     };
     Views: Record<string, never>;
@@ -100,6 +115,7 @@ export type Database = {
           p_date: string;
           p_started_at: string;
           p_sets: Json;
+          p_cardio?: Json | null;
         };
         Returns: string;
       };

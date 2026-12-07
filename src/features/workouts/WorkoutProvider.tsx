@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { today } from '../../shared/dates';
+import { defaultAbs, draftCardio, finishedCardio } from './flow';
 import * as repo from './repository';
 import { lastPerformance } from './stats';
 import {
@@ -174,12 +175,19 @@ export function WorkoutProvider({
           pe.repsMin,
         );
       }
+      const absId = defaultAbs(
+        dataRef.current,
+        (plan?.exercises ?? []).map((pe) => pe.exerciseId),
+      );
+      logs[absId] ??= prefillSets(dataRef.current, absId, 3, 12);
       const next: ActiveWorkout = {
         planId,
         startedAt: new Date().toISOString(),
         current: 0,
         logs,
         feel: {},
+        absId,
+        cardio: draftCardio(dataRef.current),
       };
       persistActive(next);
       return next;
@@ -201,8 +209,14 @@ export function WorkoutProvider({
 
   const finishWorkout = useCallback(async () => {
     if (!active) return;
+    const plan = dataRef.current.plans.find((p) => p.id === active.planId);
+    // Only the plan's exercises and the abs exercise chosen last count; an
+    // abs exercise swapped out midway is left behind.
+    const counted = new Set(plan?.exercises.map((pe) => pe.exerciseId));
+    if (active.absId) counted.add(active.absId);
     const sets: repo.FinishedSet[] = [];
     for (const [exerciseId, logs] of Object.entries(active.logs)) {
+      if (plan && !counted.has(exerciseId)) continue;
       const feel = active.feel[exerciseId];
       logs
         .filter((s) => s.done)
@@ -222,6 +236,7 @@ export function WorkoutProvider({
       date: today(),
       startedAt: active.startedAt,
       sets,
+      cardio: finishedCardio(active.cardio),
     });
     persistActive(null);
     await reload();

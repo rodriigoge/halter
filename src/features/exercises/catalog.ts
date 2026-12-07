@@ -79,7 +79,9 @@ const IMAGE_BASE =
   'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 
 /** Start and end photos of the movement. */
-export function exerciseImages(exercise: Exercise): [string, string] {
+export function exerciseImages(
+  exercise: Pick<Exercise, 'source'>,
+): [string, string] {
   return [
     `${IMAGE_BASE}${exercise.source}/0.jpg`,
     `${IMAGE_BASE}${exercise.source}/1.jpg`,

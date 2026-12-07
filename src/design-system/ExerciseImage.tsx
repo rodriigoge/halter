@@ -19,7 +19,7 @@ export function ExerciseImage({
   frame,
   style,
 }: {
-  exercise: Exercise;
+  exercise: Pick<Exercise, 'name' | 'source'>;
   /** Square size; or pass height with a stretching width. */
   size?: number;
   height?: number;

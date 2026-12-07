@@ -4,6 +4,7 @@ import {
   Alert,
   Pressable,
   ScrollView,
+  Switch,
   Text,
   TextInput,
   View,
@@ -42,6 +43,12 @@ import {
   topSet,
   formatKg,
 } from '../../../src/features/workouts/stats';
+import {
+  blockLabel,
+  canLinkNext,
+  normalizeLinks,
+  planBlocks,
+} from '../../../src/features/workouts/flow';
 import type { PlanDraft } from '../../../src/features/workouts/types';
 import { useWorkouts } from '../../../src/features/workouts/WorkoutProvider';
 
@@ -64,13 +71,16 @@ export default function EditPlan() {
     existing?.weekday ?? null,
   );
   const [items, setItems] = useState<Item[]>(
-    existing?.exercises.map(({ exerciseId, sets, repsMin, repsMax, note }) => ({
-      exerciseId,
-      sets,
-      repsMin,
-      repsMax,
-      note,
-    })) ?? [],
+    existing?.exercises.map(
+      ({ exerciseId, sets, repsMin, repsMax, note, linkNext }) => ({
+        exerciseId,
+        sets,
+        repsMin,
+        repsMax,
+        note,
+        linkNext,
+      }),
+    ) ?? [],
   );
   const [extraGroups, setExtraGroups] = useState<Set<MuscleGroup>>(new Set());
   const [picking, setPicking] = useState(false);
@@ -161,7 +171,7 @@ export default function EditPlan() {
         letter: letter.trim().toUpperCase(),
         title: title.trim(),
         weekday,
-        exercises: items,
+        exercises: normalizeLinks(items),
       });
       router.back();
     } catch (e) {
@@ -349,82 +359,114 @@ export default function EditPlan() {
 
       <View style={{ gap: 10 }}>
         <SectionHeader title="Exercícios" hint="toque para ajustar" />
-        {items.map((item, index) => {
-          const ex = exerciseById(item.exerciseId);
-          const last = topSet(lastPerformance(w, item.exerciseId)?.sets ?? []);
-          return (
-            <Pressable
-              key={item.exerciseId}
-              accessibilityRole="button"
-              accessibilityLabel={`${index + 1}. ${ex?.name ?? item.exerciseId}, ${targetLabel(item.sets, item.repsMin, item.repsMax)}. Ajustar`}
-              onPress={() => setEditing(index)}
-              style={({ pressed }) => ({
-                backgroundColor: colors.surface,
-                borderRadius: radii.row,
-                paddingVertical: 12,
-                paddingHorizontal: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                opacity: pressed ? 0.85 : 1,
-              })}
-            >
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  backgroundColor: colors.accent,
+        {blocksWithIndex(items).map((block) => {
+          const label = blockLabel(block.length);
+          const rows = block.map(({ item, index }) => {
+            const ex = exerciseById(item.exerciseId);
+            const last = topSet(
+              lastPerformance(w, item.exerciseId)?.sets ?? [],
+            );
+            return (
+              <Pressable
+                key={item.exerciseId}
+                accessibilityRole="button"
+                accessibilityLabel={`${index + 1}. ${ex?.name ?? item.exerciseId}, ${targetLabel(item.sets, item.repsMin, item.repsMax)}${label ? `, ${label.toLowerCase()}` : ''}. Ajustar`}
+                onPress={() => setEditing(index)}
+                style={({ pressed }) => ({
+                  backgroundColor: colors.surface,
+                  borderRadius: radii.row,
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                  gap: 12,
+                  opacity: pressed ? 0.85 : 1,
+                })}
               >
-                <Text
+                <View
                   style={{
-                    fontFamily: fonts.display,
-                    fontSize: 15,
-                    color: colors.onAccent,
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: colors.accent,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
-                >
-                  {index + 1}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[type.itemTitle, { color: colors.ink }]}>
-                  {ex?.name ?? item.exerciseId}
-                </Text>
-                <Text
-                  style={[
-                    type.caption,
-                    { color: colors.inkSecondary, marginTop: 2 },
-                  ]}
                 >
                   <Text
                     style={{
-                      color: ex ? GROUP_COLOR[ex.group] : colors.inkSecondary,
+                      fontFamily: fonts.display,
+                      fontSize: 15,
+                      color: colors.onAccent,
                     }}
                   >
-                    ●
-                  </Text>{' '}
-                  {ex ? GROUP_LABEL[ex.group] : ''} ·{' '}
-                  {targetLabel(item.sets, item.repsMin, item.repsMax)}
-                  {last ? ` · ${formatKg(last.weightKg)}` : ''}
-                  {item.note ? ` · ${item.note}` : ''}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  backgroundColor: colors.surfaceMuted,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                    {index + 1}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.itemTitle, { color: colors.ink }]}>
+                    {ex?.name ?? item.exerciseId}
+                  </Text>
+                  <Text
+                    style={[
+                      type.caption,
+                      { color: colors.inkSecondary, marginTop: 2 },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: ex ? GROUP_COLOR[ex.group] : colors.inkSecondary,
+                      }}
+                    >
+                      ●
+                    </Text>{' '}
+                    {ex ? GROUP_LABEL[ex.group] : ''} ·{' '}
+                    {targetLabel(item.sets, item.repsMin, item.repsMax)}
+                    {last ? ` · ${formatKg(last.weightKg)}` : ''}
+                    {item.note ? ` · ${item.note}` : ''}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: colors.surfaceMuted,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon name="edit" size={16} color={colors.accentInk} />
+                </View>
+              </Pressable>
+            );
+          });
+          if (!label) return rows;
+          return (
+            <View
+              key={`block-${block[0].index}`}
+              style={{
+                borderWidth: 1.5,
+                borderColor: colors.accent,
+                borderRadius: radii.row + 6,
+                padding: 6,
+                gap: 6,
+              }}
+            >
+              <Text
+                style={[
+                  type.captionStrong,
+                  {
+                    color: colors.accentInk,
+                    paddingHorizontal: 8,
+                    paddingTop: 4,
+                  },
+                ]}
               >
-                <Icon name="edit" size={16} color={colors.accentInk} />
-              </View>
-            </Pressable>
+                {label} · um seguido do outro, sem descanso
+              </Text>
+              {rows}
+            </View>
           );
         })}
         <Pressable
@@ -542,6 +584,41 @@ export default function EditPlan() {
               placeholder="Ex.: amplitude parcial"
               maxLength={200}
             />
+            {editing < items.length - 1 ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.md,
+                  backgroundColor: colors.surfaceMuted,
+                  borderRadius: radii.tile,
+                  padding: 14,
+                }}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[type.label, { color: colors.ink }]}>
+                    Fazer junto com o próximo
+                  </Text>
+                  <Text style={[type.caption, { color: colors.inkSecondary }]}>
+                    {canLinkNext(items, editing) || editingItem.linkNext
+                      ? `Bi-set ou tri-set com ${exerciseById(items[editing + 1].exerciseId)?.name ?? 'o próximo'}, na mesma tela do treino.`
+                      : 'Um bloco junta no máximo 3 exercícios (tri-set).'}
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Fazer junto com o próximo exercício"
+                  value={Boolean(editingItem.linkNext)}
+                  disabled={
+                    !editingItem.linkNext && !canLinkNext(items, editing)
+                  }
+                  onValueChange={(v) =>
+                    update(setItems, editing, { linkNext: v })
+                  }
+                  trackColor={{ true: colors.accent, false: colors.muscleOff }}
+                  thumbColor={colors.ink}
+                />
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               <Button
                 label="Subir"
@@ -575,6 +652,16 @@ export default function EditPlan() {
       </Sheet>
     </Screen>
   );
+}
+
+/** Plan blocks with each item's index in the flat list. */
+function blocksWithIndex(items: Item[]) {
+  const indexed = items.map((item, index) => ({
+    item,
+    index,
+    linkNext: item.linkNext,
+  }));
+  return planBlocks(indexed);
 }
 
 function update(

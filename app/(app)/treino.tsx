@@ -1,88 +1,53 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   Button,
-  Card,
+  Chip,
   EmptyState,
   IconButton,
-  KneeTag,
   LetterBadge,
   Screen,
   SectionHeader,
+  Segmented,
+  Stepper,
 } from '../../src/design-system/components';
 import { ExerciseImage } from '../../src/design-system/ExerciseImage';
 import { Icon } from '../../src/design-system/Icon';
 import { useColors } from '../../src/design-system/theme';
-import { fonts, radii, space, type } from '../../src/design-system/tokens';
+import { radii, space, type } from '../../src/design-system/tokens';
 import { dayMonth } from '../../src/shared/dates';
+import { exerciseById } from '../../src/features/exercises/catalog';
 import {
-  exerciseById,
-  muscleLabel,
-} from '../../src/features/exercises/catalog';
+  ABS_EXERCISES,
+  blockLabel,
+  CARDIO_MACHINES,
+  cardioSummary,
+  draftCardio,
+  lastCardio,
+  workoutSteps,
+  type WorkoutStep,
+} from '../../src/features/workouts/flow';
+import { targetLabel } from '../../src/features/workouts/stats';
+import type {
+  CardioKind,
+  DraftCardio,
+  DraftSet,
+  PlanExercise,
+} from '../../src/features/workouts/types';
 import {
-  formatKg,
-  lastPerformance,
-  targetLabel,
-} from '../../src/features/workouts/stats';
-import type { DraftSet } from '../../src/features/workouts/types';
-import { useWorkouts } from '../../src/features/workouts/WorkoutProvider';
+  ExerciseSets,
+  FeelPickers,
+  type Feel,
+} from '../../src/features/workouts/WorkoutParts';
+import {
+  prefillSets,
+  useWorkouts,
+} from '../../src/features/workouts/WorkoutProvider';
 
-const RIR = [0, 1, 2, 3, 4];
-const PAIN = Array.from({ length: 11 }, (_, i) => i);
-
-/** "32,5" ⇄ 32.5; empty or invalid text keeps the previous number. */
-const parseNumber = (text: string, fallback: number) => {
-  const n = Number(text.replace(',', '.'));
-  return text.trim() === '' || Number.isNaN(n) ? fallback : n;
-};
-const showNumber = (n: number) => String(n).replace('.', ',');
-
-function NumberCell({
-  value,
-  onChange,
-  label,
-  decimal,
-  done,
-}: {
-  value: number;
-  onChange: (value: number) => void;
-  label: string;
-  decimal?: boolean;
-  done: boolean;
-}) {
-  const colors = useColors();
-  const [text, setText] = useState(showNumber(value));
-  const [focused, setFocused] = useState(false);
-  return (
-    <TextInput
-      accessibilityLabel={label}
-      value={focused ? text : showNumber(value)}
-      onFocus={() => {
-        setText(showNumber(value));
-        setFocused(true);
-      }}
-      onBlur={() => setFocused(false)}
-      onChangeText={(t) => {
-        setText(t);
-        onChange(Math.max(0, parseNumber(t, value)));
-      }}
-      keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
-      selectTextOnFocus
-      style={{
-        flex: 1,
-        height: 46,
-        borderRadius: radii.field,
-        backgroundColor: done ? 'transparent' : colors.surfaceMuted,
-        textAlign: 'center',
-        fontFamily: fonts.display,
-        fontSize: 18,
-        color: colors.ink,
-      }}
-    />
-  );
-}
+const ABS_TARGET = { sets: 3, repsMin: 12, repsMax: 12 };
+const NO_FEEL: Feel = { rir: null, kneePain: null };
 
 export default function Treino() {
   const colors = useColors();
@@ -104,53 +69,69 @@ export default function Treino() {
     );
   }
 
-  const index = Math.min(active.current, plan.exercises.length - 1);
-  const item = plan.exercises[index];
-  const exercise = exerciseById(item.exerciseId);
-  const sets: DraftSet[] = active.logs[item.exerciseId] ?? [];
-  const feel = active.feel[item.exerciseId] ?? { rir: null, kneePain: null };
-  const last = lastPerformance(w, item.exerciseId);
-  const doneCount = (id: string) =>
-    (active.logs[id] ?? []).filter((s) => s.done).length;
-  const totalDone = plan.exercises.reduce(
-    (sum, pe) => sum + doneCount(pe.exerciseId),
-    0,
-  );
-  const isLast = index === plan.exercises.length - 1;
+  const steps = workoutSteps(plan.exercises);
+  const index = Math.min(active.current, steps.length - 1);
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+  const absId = active.absId ?? ABS_EXERCISES[0].id;
+  const cardio = active.cardio ?? draftCardio(w);
 
-  const setSets = (next: DraftSet[]) =>
+  const setsOf = (id: string): DraftSet[] => active.logs[id] ?? [];
+  const doneCount = (id: string) => setsOf(id).filter((s) => s.done).length;
+  const planIds = plan.exercises.map((pe) => pe.exerciseId);
+  const totalDone =
+    planIds.reduce((sum, id) => sum + doneCount(id), 0) +
+    (planIds.includes(absId) ? 0 : doneCount(absId));
+
+  const setSets = (id: string, next: DraftSet[]) =>
+    w.updateActive((a) => ({ ...a, logs: { ...a.logs, [id]: next } }));
+  const setFeel = (ids: string[], patch: Partial<Feel>) =>
+    w.updateActive((a) => {
+      const feel = { ...a.feel };
+      for (const id of ids) feel[id] = { ...(feel[id] ?? NO_FEEL), ...patch };
+      return { ...a, feel };
+    });
+  const setCardio = (patch: Partial<DraftCardio>) =>
     w.updateActive((a) => ({
       ...a,
-      logs: { ...a.logs, [item.exerciseId]: next },
+      cardio: { ...(a.cardio ?? cardio), ...patch },
     }));
-  const patchSet = (i: number, patch: Partial<DraftSet>) =>
-    setSets(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-  const setFeel = (patch: Partial<typeof feel>) =>
+  const chooseAbs = (id: string) =>
     w.updateActive((a) => ({
       ...a,
-      feel: { ...a.feel, [item.exerciseId]: { ...feel, ...patch } },
+      absId: id,
+      logs: a.logs[id]
+        ? a.logs
+        : {
+            ...a.logs,
+            [id]: prefillSets(w, id, ABS_TARGET.sets, ABS_TARGET.repsMin),
+          },
     }));
+  const chooseMachine = (kind: CardioKind) => {
+    if (kind === cardio.kind) return;
+    w.updateActive((a) => ({
+      ...a,
+      cardio: { ...draftCardio(w, kind), done: a.cardio?.done ?? false },
+    }));
+  };
   const goTo = (i: number) => w.updateActive((a) => ({ ...a, current: i }));
 
-  const toggleDone = (i: number) => {
-    const done = !sets[i].done;
-    patchSet(i, { done });
-    if (done)
-      void Haptics.notificationAsync(
-        Haptics.NotificationFeedbackType.Success,
-      ).catch(() => {});
+  const stepDone = (s: WorkoutStep): 'full' | 'some' | 'none' => {
+    if (s.kind === 'cardio') return cardio.done ? 'full' : 'none';
+    if (s.kind === 'abs') return doneCount(absId) ? 'full' : 'none';
+    const counts = s.items.map((pe) => doneCount(pe.exerciseId));
+    if (s.items.every((pe, i) => counts[i] >= pe.sets)) return 'full';
+    return counts.some(Boolean) ? 'some' : 'none';
   };
 
-  const addSet = () => {
-    const previous = sets[sets.length - 1];
-    setSets([
-      ...sets,
-      {
-        reps: previous?.reps ?? item.repsMin,
-        weightKg: previous?.weightKg ?? 0,
-        done: false,
-      },
-    ]);
+  const stepTitle = (s: WorkoutStep) => {
+    if (s.kind === 'abs')
+      return `Abdominal · ${exerciseById(absId)?.name ?? absId}`;
+    if (s.kind === 'cardio')
+      return `Cardio · ${CARDIO_MACHINES[cardio.kind].label}`;
+    return s.items
+      .map((pe) => exerciseById(pe.exerciseId)?.name ?? pe.exerciseId)
+      .join(' + ');
   };
 
   const finish = async () => {
@@ -169,26 +150,26 @@ export default function Treino() {
   };
 
   const confirmFinish = () => {
-    if (totalDone === 0) {
+    if (totalDone === 0 && !cardio.done) {
       Alert.alert(
-        'Nenhuma série feita',
-        'Marque as séries feitas com ✓ antes de concluir.',
+        'Nada feito ainda',
+        'Marque as séries feitas com ✓ (ou o cardio) antes de concluir.',
       );
       return;
     }
     const missing = plan.exercises.filter(
       (pe) => doneCount(pe.exerciseId) === 0,
     ).length;
-    Alert.alert(
-      'Concluir treino?',
-      missing
-        ? `${totalDone} séries feitas. ${missing} exercício(s) ficaram sem série e não entram no registro.`
-        : `${totalDone} séries feitas.`,
-      [
-        { text: 'Continuar treinando', style: 'cancel' },
-        { text: 'Concluir', onPress: () => void finish() },
-      ],
-    );
+    const parts = [`${totalDone} séries feitas.`];
+    if (cardio.done) parts.push(`Cardio: ${cardioSummary(cardio)}.`);
+    if (missing)
+      parts.push(
+        `${missing} exercício(s) da ficha ficaram sem série e não entram no registro.`,
+      );
+    Alert.alert('Concluir treino?', parts.join(' '), [
+      { text: 'Continuar treinando', style: 'cancel' },
+      { text: 'Concluir', onPress: () => void finish() },
+    ]);
   };
 
   const close = () =>
@@ -209,6 +190,14 @@ export default function Treino() {
       ],
     );
 
+  const next = steps[index + 1];
+  const nextLabel =
+    next?.kind === 'abs'
+      ? 'Ir para o abdominal'
+      : next?.kind === 'cardio'
+        ? 'Ir para o cardio'
+        : 'Próximo exercício';
+
   return (
     <Screen
       withTabBar={false}
@@ -217,7 +206,7 @@ export default function Treino() {
           {index > 0 ? (
             <IconButton
               icon="back"
-              label="Exercício anterior"
+              label="Etapa anterior"
               onPress={() => goTo(index - 1)}
               size={54}
             />
@@ -232,7 +221,7 @@ export default function Treino() {
             />
           ) : (
             <Button
-              label="Próximo exercício"
+              label={nextLabel}
               iconRight="arrowRight"
               onPress={() => goTo(index + 1)}
               style={{ flex: 1 }}
@@ -247,8 +236,7 @@ export default function Treino() {
         <IconButton icon="close" label="Sair do treino" onPress={close} />
         <View style={{ flex: 1 }}>
           <Text style={[type.caption, { color: colors.inkSecondary }]}>
-            Ficha {plan.letter} · exercício {index + 1} de{' '}
-            {plan.exercises.length}
+            Ficha {plan.letter} · etapa {index + 1} de {steps.length}
           </Text>
           <Text numberOfLines={1} style={[type.section, { color: colors.ink }]}>
             {plan.title}
@@ -269,81 +257,267 @@ export default function Treino() {
 
       <View
         accessibilityRole="progressbar"
-        accessibilityValue={{
-          min: 0,
-          max: plan.exercises.length,
-          now: index + 1,
-        }}
+        accessibilityValue={{ min: 0, max: steps.length, now: index + 1 }}
         style={{ flexDirection: 'row', gap: 4 }}
       >
-        {plan.exercises.map((pe, i) => {
-          const full = doneCount(pe.exerciseId) >= pe.sets;
+        {steps.map((s, i) => {
+          const done = stepDone(s);
           return (
             <Pressable
-              key={pe.id}
-              accessibilityLabel={`Ir para o exercício ${i + 1}`}
+              key={i}
+              accessibilityLabel={`Ir para a etapa ${i + 1}: ${stepTitle(s)}`}
               onPress={() => goTo(i)}
               hitSlop={{ top: 10, bottom: 10 }}
               style={{
-                flex: 1,
+                flex: s.kind === 'block' ? s.items.length : 1,
                 height: 6,
                 borderRadius: 3,
                 backgroundColor:
                   i === index
                     ? colors.ink
-                    : full
+                    : done === 'full'
                       ? colors.accent
-                      : doneCount(pe.exerciseId)
+                      : done === 'some'
                         ? colors.accentInk
                         : colors.surfaceMuted,
-                opacity:
-                  i === index || full || doneCount(pe.exerciseId) ? 1 : 0.9,
               }}
             />
           );
         })}
       </View>
 
-      {exercise ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Abre como fazer o exercício"
-          onPress={() => router.push(`/exercicio/${exercise.id}`)}
-        >
-          <ExerciseImage exercise={exercise} height={200} radius={radii.hero} />
-        </Pressable>
+      {step.kind === 'block' ? (
+        <BlockStep
+          items={step.items}
+          setsOf={setsOf}
+          setSets={setSets}
+          feel={active.feel[step.items[0].exerciseId] ?? NO_FEEL}
+          onFeel={(patch) =>
+            setFeel(
+              step.items.map((pe) => pe.exerciseId),
+              patch,
+            )
+          }
+        />
       ) : null}
 
-      <View style={{ gap: 6 }}>
-        <Text
-          accessibilityRole="header"
-          style={[
-            type.title,
-            { color: colors.ink, fontSize: 26, lineHeight: 31 },
-          ]}
-        >
-          {exercise?.name ?? item.exerciseId}
-        </Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            flexWrap: 'wrap',
-          }}
-        >
-          <Text style={[type.small, { color: colors.inkSecondary }]}>
-            {exercise ? `${muscleLabel(exercise)} · ` : ''}Meta{' '}
-            {targetLabel(item.sets, item.repsMin, item.repsMax)}
+      {step.kind === 'abs' ? (
+        <View style={{ gap: space.lg }}>
+          <StepIntro
+            tag="Abdominal"
+            text="Para fechar a musculação. Escolha o exercício de hoje."
+          />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {ABS_EXERCISES.map((e) => (
+              <Chip
+                key={e.id}
+                label={e.name}
+                selected={e.id === absId}
+                onPress={() => chooseAbs(e.id)}
+              />
+            ))}
+          </ScrollView>
+          <ExerciseSets
+            key={absId}
+            data={w}
+            exerciseId={absId}
+            target={ABS_TARGET}
+            sets={setsOf(absId)}
+            onChange={(sets) => setSets(absId, sets)}
+          />
+          <Text
+            style={[
+              type.caption,
+              { color: colors.inkSecondary, textAlign: 'center' },
+            ]}
+          >
+            Sem abdominal hoje? É só seguir para o cardio.
           </Text>
-          {exercise ? <KneeTag impact={exercise.knee} /> : null}
         </View>
-        {item.note ? (
-          <Text style={[type.small, { color: colors.ink }]}>
-            📝 {item.note}
-          </Text>
-        ) : null}
+      ) : null}
+
+      {step.kind === 'cardio' ? (
+        <CardioStep
+          cardio={cardio}
+          onChange={setCardio}
+          onMachine={chooseMachine}
+          last={lastCardio(w, cardio.kind)}
+        />
+      ) : null}
+
+      {!isLast ? (
+        <View style={{ gap: 10 }}>
+          <SectionHeader title="A seguir" />
+          {steps.slice(index + 1).map((s, k) => (
+            <NextRow
+              key={index + 1 + k}
+              step={s}
+              title={stepTitle(s)}
+              subtitle={
+                s.kind === 'block'
+                  ? [
+                      blockLabel(s.items.length),
+                      s.items
+                        .map((pe) =>
+                          targetLabel(pe.sets, pe.repsMin, pe.repsMax),
+                        )
+                        .join(' + '),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : s.kind === 'abs'
+                    ? targetLabel(
+                        ABS_TARGET.sets,
+                        ABS_TARGET.repsMin,
+                        ABS_TARGET.repsMax,
+                      )
+                    : cardioSummary(cardio)
+              }
+              absId={absId}
+              machine={cardio.kind}
+              onPress={() => goTo(index + 1 + k)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+function StepIntro({ tag, text }: { tag: string; text: string }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        flexWrap: 'wrap',
+      }}
+    >
+      <View
+        style={{
+          backgroundColor: colors.accent,
+          borderRadius: 14,
+          paddingHorizontal: 12,
+          paddingVertical: 5,
+        }}
+      >
+        <Text style={[type.captionStrong, { color: colors.onAccent }]}>
+          {tag.toUpperCase()}
+        </Text>
       </View>
+      <Text style={[type.small, { color: colors.inkSecondary, flex: 1 }]}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/** One exercise, or a bi-set/tri-set shown together on the same screen. */
+function BlockStep({
+  items,
+  setsOf,
+  setSets,
+  feel,
+  onFeel,
+}: {
+  items: PlanExercise[];
+  setsOf: (id: string) => DraftSet[];
+  setSets: (id: string, sets: DraftSet[]) => void;
+  feel: Feel;
+  onFeel: (patch: Partial<Feel>) => void;
+}) {
+  const colors = useColors();
+  const w = useWorkouts();
+  const label = blockLabel(items.length);
+  return (
+    <View style={{ gap: space.lg }}>
+      {label ? (
+        <StepIntro
+          tag={label}
+          text="Faça um exercício seguido do outro, sem descanso. Descanse no fim da volta."
+        />
+      ) : null}
+      {items.map((pe, i) => (
+        <View
+          key={pe.id}
+          style={
+            label
+              ? {
+                  gap: space.md,
+                  paddingTop: i > 0 ? space.lg : 0,
+                  borderTopWidth: i > 0 ? 1 : 0,
+                  borderTopColor: colors.surfaceBorder,
+                }
+              : undefined
+          }
+        >
+          <ExerciseSets
+            data={w}
+            exerciseId={pe.exerciseId}
+            target={pe}
+            note={pe.note}
+            sets={setsOf(pe.exerciseId)}
+            onChange={(sets) => setSets(pe.exerciseId, sets)}
+            compact={Boolean(label)}
+            badge={label ? String(i + 1) : undefined}
+          />
+        </View>
+      ))}
+      <FeelPickers feel={feel} onChange={onFeel} />
+    </View>
+  );
+}
+
+function CardioStep({
+  cardio,
+  onChange,
+  onMachine,
+  last,
+}: {
+  cardio: DraftCardio;
+  onChange: (patch: Partial<DraftCardio>) => void;
+  onMachine: (kind: CardioKind) => void;
+  last: ReturnType<typeof lastCardio>;
+}) {
+  const colors = useColors();
+  const machine = CARDIO_MACHINES[cardio.kind];
+  const n = (v: number) => String(v).replace('.', ',');
+  const toggleDone = () => {
+    const done = !cardio.done;
+    onChange({ done });
+    if (done)
+      void Haptics.notificationAsync(
+        Haptics.NotificationFeedbackType.Success,
+      ).catch(() => {});
+  };
+  return (
+    <View style={{ gap: space.lg }}>
+      <StepIntro tag="Cardio" text="Para terminar: esteira ou bike." />
+      <Segmented
+        label="Aparelho de cardio"
+        options={(Object.keys(CARDIO_MACHINES) as CardioKind[]).map((k) => ({
+          value: k,
+          label: CARDIO_MACHINES[k].label,
+        }))}
+        value={cardio.kind}
+        onChange={onMachine}
+      />
+      <ExerciseImage exercise={machine} height={180} radius={radii.hero} />
+      <Text
+        accessibilityRole="header"
+        style={[
+          type.title,
+          { color: colors.ink, fontSize: 26, lineHeight: 31 },
+        ]}
+      >
+        {machine.name}
+      </Text>
 
       <View
         style={{
@@ -358,287 +532,176 @@ export default function Treino() {
         <Icon name="calendar" size={18} color={colors.accentInk} />
         <Text style={[type.small, { color: colors.ink, flex: 1 }]}>
           {last
-            ? `Última vez (${dayMonth(last.date)}): ${last.sets
-                .map((s) => `${s.reps} × ${formatKg(s.weightKg)}`)
-                .join(' · ')}`
-            : 'Primeira vez neste exercício. Comece leve.'}
+            ? `Última vez (${dayMonth(last.date)}): ${cardioSummary(last)}`
+            : `Primeira vez na ${machine.label.toLowerCase()} por aqui.`}
         </Text>
       </View>
 
-      <Card style={{ padding: 14, gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 2 }}>
-          <Text
-            style={[type.caption, { color: colors.inkSecondary, width: 28 }]}
-          >
-            Série
-          </Text>
-          <Text
-            style={[
-              type.caption,
-              { color: colors.inkSecondary, flex: 1, textAlign: 'center' },
-            ]}
-          >
-            kg
-          </Text>
-          <Text
-            style={[
-              type.caption,
-              { color: colors.inkSecondary, flex: 1, textAlign: 'center' },
-            ]}
-          >
-            Reps
-          </Text>
-          <View style={{ width: 46 }} />
-        </View>
-        {sets.map((s, i) => (
-          <View
-            key={i}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              borderRadius: radii.field,
-              backgroundColor: s.done ? colors.accentSoft : 'transparent',
-              paddingVertical: 2,
-              paddingHorizontal: 2,
-            }}
-          >
-            <Text
-              style={{
-                width: 28,
-                textAlign: 'center',
-                fontFamily: fonts.display,
-                fontSize: 16,
-                color: colors.inkSecondary,
-              }}
-            >
-              {i + 1}
-            </Text>
-            <NumberCell
-              label={`Carga da série ${i + 1} em kg`}
-              value={s.weightKg}
-              decimal
-              done={s.done}
-              onChange={(weightKg) => patchSet(i, { weightKg })}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          rowGap: space.lg,
+          columnGap: space.xl,
+          backgroundColor: colors.surface,
+          borderRadius: radii.card,
+          padding: space.lg,
+        }}
+      >
+        <Stepper
+          label="Tempo (min)"
+          value={cardio.durationMin}
+          min={1}
+          max={600}
+          step={1}
+          onChange={(durationMin) => onChange({ durationMin })}
+        />
+        <Stepper
+          label="Distância (km)"
+          value={cardio.distanceKm}
+          min={0}
+          max={200}
+          step={0.1}
+          format={(v) => (v > 0 ? n(v) : '—')}
+          onChange={(distanceKm) => onChange({ distanceKm })}
+        />
+        {cardio.kind === 'esteira' ? (
+          <>
+            <Stepper
+              label="Velocidade (km/h)"
+              value={cardio.speedKmh}
+              min={0}
+              max={40}
+              step={0.5}
+              format={n}
+              onChange={(speedKmh) => onChange({ speedKmh })}
             />
-            <NumberCell
-              label={`Repetições da série ${i + 1}`}
-              value={s.reps}
-              done={s.done}
-              onChange={(reps) => patchSet(i, { reps: Math.round(reps) })}
+            <Stepper
+              label="Inclinação (%)"
+              value={cardio.inclinePct}
+              min={0}
+              max={30}
+              step={0.5}
+              format={n}
+              onChange={(inclinePct) => onChange({ inclinePct })}
             />
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityLabel={`Série ${i + 1} feita`}
-              accessibilityState={{ checked: s.done }}
-              onPress={() => toggleDone(i)}
-              onLongPress={() =>
-                sets.length > 1 &&
-                Alert.alert(`Tirar a série ${i + 1}?`, undefined, [
-                  { text: 'Cancelar', style: 'cancel' },
-                  {
-                    text: 'Tirar',
-                    style: 'destructive',
-                    onPress: () => setSets(sets.filter((_, j) => j !== i)),
-                  },
-                ])
-              }
-              style={{
-                width: 46,
-                height: 46,
-                borderRadius: 23,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: s.done ? colors.accent : colors.surfaceMuted,
-              }}
-            >
-              <Icon
-                name="check"
-                size={20}
-                color={s.done ? colors.onAccent : colors.inkSecondary}
-                strokeWidth={2.8}
-              />
-            </Pressable>
-          </View>
-        ))}
-        <Pressable
-          accessibilityRole="button"
-          onPress={addSet}
-          style={({ pressed }) => ({
-            height: 44,
-            borderRadius: radii.field,
-            borderWidth: 1.5,
-            borderStyle: 'dashed',
-            borderColor: colors.muscleOff,
+          </>
+        ) : (
+          <Stepper
+            label="Nível"
+            value={cardio.level}
+            min={0}
+            max={50}
+            step={1}
+            onChange={(level) => onChange({ level })}
+          />
+        )}
+      </View>
+
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: cardio.done }}
+        onPress={toggleDone}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 10,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: cardio.done ? colors.accentSoft : colors.surface,
+          borderWidth: 1.5,
+          borderColor: cardio.done ? colors.accent : colors.surfaceBorder,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
-            flexDirection: 'row',
-            gap: 6,
-            opacity: pressed ? 0.7 : 1,
-          })}
+            backgroundColor: cardio.done ? colors.accent : colors.surfaceMuted,
+          }}
         >
-          <Icon name="plus" size={16} color={colors.inkSecondary} />
-          <Text style={[type.label, { color: colors.inkSecondary }]}>
-            Adicionar série
-          </Text>
-        </Pressable>
-        <Text
-          style={[
-            type.caption,
-            { color: colors.inkSecondary, textAlign: 'center' },
-          ]}
-        >
-          Segure o ✓ para tirar uma série. Use 0 kg para peso do corpo.
+          <Icon
+            name="check"
+            size={16}
+            color={cardio.done ? colors.onAccent : colors.inkSecondary}
+            strokeWidth={2.8}
+          />
+        </View>
+        <Text style={[type.label, { color: colors.ink }]}>
+          {cardio.done ? 'Cardio feito' : 'Marcar cardio como feito'}
         </Text>
-      </Card>
+      </Pressable>
+      <Text
+        style={[
+          type.caption,
+          { color: colors.inkSecondary, textAlign: 'center' },
+        ]}
+      >
+        O cardio só entra no registro se estiver marcado como feito.
+      </Text>
+    </View>
+  );
+}
 
-      <View style={{ gap: 10 }}>
-        <SectionHeader title="Quantas reps sobraram? (RIR)" />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {RIR.map((r) => {
-            const on = feel.rir === r;
-            return (
-              <Pressable
-                key={r}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${r}${r === 4 ? ' ou mais' : ''} repetições sobrando`}
-                onPress={() => setFeel({ rir: on ? null : r })}
-                style={{
-                  flex: 1,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: on ? colors.ink : colors.surface,
-                }}
-              >
-                <Text
-                  style={[
-                    type.label,
-                    {
-                      fontFamily: fonts.bold,
-                      color: on ? colors.canvas : colors.ink,
-                    },
-                  ]}
-                >
-                  {r === 4 ? '4+' : r}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+function NextRow({
+  step,
+  title,
+  subtitle,
+  absId,
+  machine,
+  onPress,
+}: {
+  step: WorkoutStep;
+  title: string;
+  subtitle: string;
+  absId: string;
+  machine: CardioKind;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const imageOf =
+    step.kind === 'cardio'
+      ? CARDIO_MACHINES[machine]
+      : exerciseById(step.kind === 'abs' ? absId : step.items[0].exerciseId);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 10,
+        borderRadius: radii.row,
+        backgroundColor: colors.surface,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      {imageOf ? (
+        <ExerciseImage
+          exercise={imageOf}
+          size={52}
+          radius={14}
+          animate={false}
+          frame={1}
+        />
+      ) : (
+        <LetterBadge letter="?" size={52} />
+      )}
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={2} style={[type.itemTitle, { color: colors.ink }]}>
+          {title}
+        </Text>
+        <Text style={[type.caption, { color: colors.inkSecondary }]}>
+          {subtitle}
+        </Text>
       </View>
-
-      <View style={{ gap: 10 }}>
-        <SectionHeader title="Dor no joelho" hint="0 = nenhuma · 10 = forte" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {PAIN.map((p) => {
-            const on = feel.kneePain === p;
-            const tone =
-              p === 0
-                ? colors.surface
-                : p <= 3
-                  ? '#8FE3B0'
-                  : p <= 6
-                    ? '#F5C451'
-                    : '#F2836B';
-            return (
-              <Pressable
-                key={p}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`Dor ${p}`}
-                onPress={() => setFeel({ kneePain: on ? null : p })}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: on ? tone : colors.surface,
-                  borderWidth: on && p === 0 ? 1.5 : 0,
-                  borderColor: colors.ink,
-                }}
-              >
-                <Text
-                  style={[
-                    type.label,
-                    {
-                      fontFamily: fonts.bold,
-                      color: on && p > 0 ? '#111214' : colors.ink,
-                    },
-                  ]}
-                >
-                  {p}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {feel.kneePain !== null && feel.kneePain >= 5 ? (
-          <Text style={[type.small, { color: colors.danger }]}>
-            Dor alta: reduza a carga ou troque por um exercício de menor impacto
-            no joelho.
-          </Text>
-        ) : null}
-      </View>
-
-      {!isLast ? (
-        <View style={{ gap: 10 }}>
-          <SectionHeader title="A seguir" />
-          {plan.exercises.slice(index + 1).map((pe, k) => {
-            const ex = exerciseById(pe.exerciseId);
-            return (
-              <Pressable
-                key={pe.id}
-                accessibilityRole="button"
-                onPress={() => goTo(index + 1 + k)}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: 10,
-                  borderRadius: radii.row,
-                  backgroundColor: colors.surface,
-                  opacity: pressed ? 0.8 : 1,
-                })}
-              >
-                {ex ? (
-                  <ExerciseImage
-                    exercise={ex}
-                    size={52}
-                    radius={14}
-                    animate={false}
-                    frame={1}
-                  />
-                ) : (
-                  <LetterBadge letter="?" size={52} />
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text
-                    numberOfLines={1}
-                    style={[type.itemTitle, { color: colors.ink }]}
-                  >
-                    {ex?.name ?? pe.exerciseId}
-                  </Text>
-                  <Text style={[type.caption, { color: colors.inkSecondary }]}>
-                    {targetLabel(pe.sets, pe.repsMin, pe.repsMax)}
-                    {doneCount(pe.exerciseId)
-                      ? ` · ${doneCount(pe.exerciseId)} feitas`
-                      : ''}
-                  </Text>
-                </View>
-                <Icon
-                  name="chevronRight"
-                  size={18}
-                  color={colors.inkSecondary}
-                />
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-    </Screen>
+      <Icon name="chevronRight" size={18} color={colors.inkSecondary} />
+    </Pressable>
   );
 }
