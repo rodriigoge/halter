@@ -4,6 +4,7 @@ import {
   cardioSummary,
   defaultAbs,
   draftCardio,
+  draftCardios,
   finishedCardio,
   normalizeLinks,
   planBlocks,
@@ -76,6 +77,11 @@ describe('canLinkNext', () => {
 });
 
 describe('workoutSteps', () => {
+  it('skips the abs step when the plan already has abs', () => {
+    const steps = workoutSteps([pe('supino-reto-barra'), pe('prancha')]);
+    expect(steps.map((s) => s.kind)).toEqual(['block', 'block', 'cardio']);
+  });
+
   it('ends every workout with abs and cardio', () => {
     const steps = workoutSteps([pe('a', true), pe('b'), pe('c')]);
     expect(steps.map((s) => s.kind)).toEqual([
@@ -133,6 +139,7 @@ describe('cardio', () => {
     speedKmh: 6,
     inclinePct: 0,
     level: null,
+    calories: null,
     ...patch,
   });
   const data = {
@@ -144,7 +151,7 @@ describe('cardio', () => {
   };
 
   it('prefills from the last time on the same machine', () => {
-    expect(draftCardio(data)).toMatchObject({
+    expect(draftCardio(data, 'esteira')).toMatchObject({
       kind: 'esteira',
       durationMin: 30,
       speedKmh: 6.5,
@@ -156,17 +163,36 @@ describe('cardio', () => {
     });
   });
 
-  it('saves only cardio marked done, with the fields of its machine', () => {
-    const draft = draftCardio(data, 'bike');
-    expect(finishedCardio(draft)).toBeNull();
-    expect(finishedCardio({ ...draft, done: true })).toEqual({
-      kind: 'bike',
-      durationMin: 15,
-      distanceKm: null,
-      speedKmh: null,
-      inclinePct: null,
-      level: 8,
-    });
+  it('saves each machine marked done, with its own fields', () => {
+    const drafts = draftCardios(data);
+    expect(finishedCardio(drafts)).toEqual([]);
+    const both = {
+      esteira: { ...drafts.esteira, done: true, calories: 250 },
+      bike: { ...drafts.bike, done: true },
+    };
+    expect(finishedCardio(both)).toEqual([
+      {
+        kind: 'esteira',
+        durationMin: 30,
+        distanceKm: null,
+        speedKmh: 6.5,
+        inclinePct: 2,
+        level: null,
+        calories: 250,
+      },
+      {
+        kind: 'bike',
+        durationMin: 15,
+        distanceKm: null,
+        speedKmh: null,
+        inclinePct: null,
+        level: 8,
+        calories: null,
+      },
+    ]);
+    expect(
+      finishedCardio({ ...both, esteira: { ...both.esteira, done: false } }),
+    ).toHaveLength(1);
   });
 
   it('summarizes in Portuguese', () => {
@@ -178,7 +204,8 @@ describe('cardio', () => {
         speedKmh: 6.5,
         inclinePct: 2,
         level: null,
+        calories: 250,
       }),
-    ).toBe('30 min · 3,2 km · 6,5 km/h · 2% inclinação');
+    ).toBe('30 min · 3,2 km · 6,5 km/h · 2% inclinação · 250 kcal');
   });
 });

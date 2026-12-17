@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { today } from '../../shared/dates';
-import { defaultAbs, draftCardio, finishedCardio } from './flow';
+import { defaultAbs, draftCardios, finishedCardio, planHasAbs } from './flow';
 import * as repo from './repository';
 import { lastPerformance } from './stats';
 import {
@@ -175,11 +175,15 @@ export function WorkoutProvider({
           pe.repsMin,
         );
       }
-      const absId = defaultAbs(
-        dataRef.current,
-        (plan?.exercises ?? []).map((pe) => pe.exerciseId),
-      );
-      logs[absId] ??= prefillSets(dataRef.current, absId, 3, 12);
+      const exercises = plan?.exercises ?? [];
+      // One abs a day: the abs step only exists when the plan has none.
+      const absId = planHasAbs(exercises)
+        ? null
+        : defaultAbs(
+            dataRef.current,
+            exercises.map((pe) => pe.exerciseId),
+          );
+      if (absId) logs[absId] ??= prefillSets(dataRef.current, absId, 3, 12);
       const next: ActiveWorkout = {
         planId,
         startedAt: new Date().toISOString(),
@@ -187,7 +191,7 @@ export function WorkoutProvider({
         logs,
         feel: {},
         absId,
-        cardio: draftCardio(dataRef.current),
+        cardios: draftCardios(dataRef.current),
       };
       persistActive(next);
       return next;
@@ -213,7 +217,8 @@ export function WorkoutProvider({
     // Only the plan's exercises and the abs exercise chosen last count; an
     // abs exercise swapped out midway is left behind.
     const counted = new Set(plan?.exercises.map((pe) => pe.exerciseId));
-    if (active.absId) counted.add(active.absId);
+    if (active.absId && plan && !planHasAbs(plan.exercises))
+      counted.add(active.absId);
     const sets: repo.FinishedSet[] = [];
     for (const [exerciseId, logs] of Object.entries(active.logs)) {
       if (plan && !counted.has(exerciseId)) continue;
@@ -236,7 +241,7 @@ export function WorkoutProvider({
       date: today(),
       startedAt: active.startedAt,
       sets,
-      cardio: finishedCardio(active.cardio),
+      cardio: finishedCardio(active.cardios),
     });
     persistActive(null);
     await reload();

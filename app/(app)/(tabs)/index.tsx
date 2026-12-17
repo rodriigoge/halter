@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Legend, MonthDots } from '../../../src/design-system/charts';
 import {
   BigNumber,
@@ -14,7 +14,9 @@ import {
   ProgressRing,
   Screen,
   SectionHeader,
+  Sheet,
 } from '../../../src/design-system/components';
+import { Icon } from '../../../src/design-system/Icon';
 import { useColors } from '../../../src/design-system/theme';
 import { fonts, radii, space, type } from '../../../src/design-system/tokens';
 import {
@@ -23,6 +25,7 @@ import {
   parseISODate,
   today as todayISO,
   weekStart,
+  WEEKDAYS,
   WEEKDAYS_SHORT,
 } from '../../../src/shared/dates';
 import { useAuth } from '../../../src/features/auth/AuthProvider';
@@ -44,6 +47,37 @@ export default function Home() {
   const { user } = useAuth();
   const w = useWorkouts();
   const day = todayISO();
+  const [choosing, setChoosing] = useState(false);
+
+  /** Starts (or resumes) any plan today, whatever day it is set for. */
+  const train = (planId: string) => {
+    const begin = () => {
+      setChoosing(false);
+      w.startWorkout(planId);
+      router.push('/treino');
+    };
+    const current = w.active;
+    if (!current || current.planId === planId) {
+      begin();
+      return;
+    }
+    const letter = w.planById.get(current.planId)?.letter ?? '';
+    Alert.alert(
+      `Já tem um treino ${letter} em andamento`,
+      'Para começar outra ficha, o treino em andamento é descartado.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Descartar e começar',
+          style: 'destructive',
+          onPress: () => {
+            w.discardWorkout();
+            begin();
+          },
+        },
+      ],
+    );
+  };
 
   const view = useMemo(() => {
     const next = nextPlan(w.plans, w.sessions, day);
@@ -273,11 +307,20 @@ export default function Home() {
           <Button
             label={activeForNext ? 'Continuar treino' : 'Começar treino'}
             icon="play"
-            onPress={() => {
-              w.startWorkout(next.plan.id);
-              router.push('/treino');
-            }}
+            onPress={() => train(next.plan.id)}
           />
+          {w.plans.length > 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setChoosing(true)}
+              hitSlop={8}
+              style={{ alignSelf: 'center', paddingVertical: 2 }}
+            >
+              <Text style={[type.label, { color: colors.accentInk }]}>
+                Treinar outra ficha hoje
+              </Text>
+            </Pressable>
+          ) : null}
         </Card>
       ) : null}
 
@@ -403,6 +446,51 @@ export default function Home() {
           </View>
         </View>
       ) : null}
+
+      <Sheet
+        visible={choosing}
+        onClose={() => setChoosing(false)}
+        title="Qual ficha hoje?"
+      >
+        {w.plans.map((p) => {
+          const running = w.active?.planId === p.id;
+          return (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Treinar a ficha ${p.letter}: ${p.title}`}
+              onPress={() => train(p.id)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                padding: space.md,
+                borderRadius: radii.row,
+                backgroundColor: colors.surface,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <LetterBadge letter={p.letter} size={44} />
+              <View style={{ flex: 1 }}>
+                <Text style={[type.itemTitle, { color: colors.ink }]}>
+                  {p.title}
+                </Text>
+                <Text style={[type.caption, { color: colors.inkSecondary }]}>
+                  {running
+                    ? 'Em andamento'
+                    : [
+                        p.weekday !== null ? WEEKDAYS[p.weekday] : null,
+                        `${p.exercises.length} exercícios`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </Text>
+              </View>
+              <Icon name="play" size={18} color={colors.accentInk} />
+            </Pressable>
+          );
+        })}
+      </Sheet>
     </Screen>
   );
 }

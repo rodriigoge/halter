@@ -72,6 +72,7 @@ export type CardioRow = {
   speed_kmh: number | null;
   incline_pct: number | null;
   level: number | null;
+  calories: number | null;
   created_at: string;
 };
 

@@ -91,6 +91,7 @@ const toCardio = (r: CardioRow): CardioLog => ({
   speedKmh: nullableNumber(r.speed_kmh),
   inclinePct: nullableNumber(r.incline_pct),
   level: r.level,
+  calories: r.calories ?? null,
 });
 
 const toWeight = (r: BodyWeightRow): BodyWeight => ({
@@ -210,7 +211,7 @@ export async function finishSession(input: {
   date: string;
   startedAt: string;
   sets: FinishedSet[];
-  cardio: FinishedCardio | null;
+  cardio: FinishedCardio[];
 }) {
   try {
     const { data, error } = await supabase.rpc('halter_finish_session', {

@@ -10,8 +10,6 @@ import {
   LetterBadge,
   Screen,
   SectionHeader,
-  Segmented,
-  Stepper,
 } from '../../src/design-system/components';
 import { ExerciseImage } from '../../src/design-system/ExerciseImage';
 import { Icon } from '../../src/design-system/Icon';
@@ -23,8 +21,10 @@ import {
   ABS_EXERCISES,
   blockLabel,
   CARDIO_MACHINES,
+  CARDIO_KINDS,
   cardioSummary,
-  draftCardio,
+  draftCardios,
+  finishedCardio,
   lastCardio,
   workoutSteps,
   type WorkoutStep,
@@ -39,6 +39,7 @@ import type {
 import {
   ExerciseSets,
   FeelPickers,
+  NumberCell,
   type Feel,
 } from '../../src/features/workouts/WorkoutParts';
 import {
@@ -73,15 +74,17 @@ export default function Treino() {
   const index = Math.min(active.current, steps.length - 1);
   const step = steps[index];
   const isLast = index === steps.length - 1;
+  const absStep = steps.some((s) => s.kind === 'abs');
   const absId = active.absId ?? ABS_EXERCISES[0].id;
-  const cardio = active.cardio ?? draftCardio(w);
+  const cardios = active.cardios ?? draftCardios(w);
+  const cardioDone = finishedCardio(cardios);
 
   const setsOf = (id: string): DraftSet[] => active.logs[id] ?? [];
   const doneCount = (id: string) => setsOf(id).filter((s) => s.done).length;
   const planIds = plan.exercises.map((pe) => pe.exerciseId);
   const totalDone =
     planIds.reduce((sum, id) => sum + doneCount(id), 0) +
-    (planIds.includes(absId) ? 0 : doneCount(absId));
+    (absStep && !planIds.includes(absId) ? doneCount(absId) : 0);
 
   const setSets = (id: string, next: DraftSet[]) =>
     w.updateActive((a) => ({ ...a, logs: { ...a.logs, [id]: next } }));
@@ -91,11 +94,14 @@ export default function Treino() {
       for (const id of ids) feel[id] = { ...(feel[id] ?? NO_FEEL), ...patch };
       return { ...a, feel };
     });
-  const setCardio = (patch: Partial<DraftCardio>) =>
-    w.updateActive((a) => ({
-      ...a,
-      cardio: { ...(a.cardio ?? cardio), ...patch },
-    }));
+  const setCardio = (kind: CardioKind, patch: Partial<DraftCardio>) =>
+    w.updateActive((a) => {
+      const current = a.cardios ?? cardios;
+      return {
+        ...a,
+        cardios: { ...current, [kind]: { ...current[kind], ...patch } },
+      };
+    });
   const chooseAbs = (id: string) =>
     w.updateActive((a) => ({
       ...a,
@@ -107,17 +113,10 @@ export default function Treino() {
             [id]: prefillSets(w, id, ABS_TARGET.sets, ABS_TARGET.repsMin),
           },
     }));
-  const chooseMachine = (kind: CardioKind) => {
-    if (kind === cardio.kind) return;
-    w.updateActive((a) => ({
-      ...a,
-      cardio: { ...draftCardio(w, kind), done: a.cardio?.done ?? false },
-    }));
-  };
   const goTo = (i: number) => w.updateActive((a) => ({ ...a, current: i }));
 
   const stepDone = (s: WorkoutStep): 'full' | 'some' | 'none' => {
-    if (s.kind === 'cardio') return cardio.done ? 'full' : 'none';
+    if (s.kind === 'cardio') return cardioDone.length ? 'full' : 'none';
     if (s.kind === 'abs') return doneCount(absId) ? 'full' : 'none';
     const counts = s.items.map((pe) => doneCount(pe.exerciseId));
     if (s.items.every((pe, i) => counts[i] >= pe.sets)) return 'full';
@@ -128,7 +127,9 @@ export default function Treino() {
     if (s.kind === 'abs')
       return `Abdominal · ${exerciseById(absId)?.name ?? absId}`;
     if (s.kind === 'cardio')
-      return `Cardio · ${CARDIO_MACHINES[cardio.kind].label}`;
+      return cardioDone.length
+        ? `Cardio · ${cardioDone.map((c) => CARDIO_MACHINES[c.kind].label).join(' + ')}`
+        : 'Cardio';
     return s.items
       .map((pe) => exerciseById(pe.exerciseId)?.name ?? pe.exerciseId)
       .join(' + ');
@@ -150,7 +151,7 @@ export default function Treino() {
   };
 
   const confirmFinish = () => {
-    if (totalDone === 0 && !cardio.done) {
+    if (totalDone === 0 && cardioDone.length === 0) {
       Alert.alert(
         'Nada feito ainda',
         'Marque as séries feitas com ✓ (ou o cardio) antes de concluir.',
@@ -161,7 +162,8 @@ export default function Treino() {
       (pe) => doneCount(pe.exerciseId) === 0,
     ).length;
     const parts = [`${totalDone} séries feitas.`];
-    if (cardio.done) parts.push(`Cardio: ${cardioSummary(cardio)}.`);
+    for (const c of cardioDone)
+      parts.push(`${CARDIO_MACHINES[c.kind].label}: ${cardioSummary(c)}.`);
     if (missing)
       parts.push(
         `${missing} exercício(s) da ficha ficaram sem série e não entram no registro.`,
@@ -341,12 +343,28 @@ export default function Treino() {
       ) : null}
 
       {step.kind === 'cardio' ? (
-        <CardioStep
-          cardio={cardio}
-          onChange={setCardio}
-          onMachine={chooseMachine}
-          last={lastCardio(w, cardio.kind)}
-        />
+        <View style={{ gap: space.lg }}>
+          <StepIntro
+            tag="Cardio"
+            text="Para terminar: esteira, bike ou os dois. Toque no que fez."
+          />
+          {CARDIO_KINDS.map((k) => (
+            <CardioMachine
+              key={k}
+              cardio={cardios[k]}
+              onChange={(patch) => setCardio(k, patch)}
+              last={lastCardio(w, k)}
+            />
+          ))}
+          <Text
+            style={[
+              type.caption,
+              { color: colors.inkSecondary, textAlign: 'center' },
+            ]}
+          >
+            Só entra no registro o aparelho marcado como feito.
+          </Text>
+        </View>
       ) : null}
 
       {!isLast ? (
@@ -375,10 +393,12 @@ export default function Treino() {
                         ABS_TARGET.repsMin,
                         ABS_TARGET.repsMax,
                       )
-                    : cardioSummary(cardio)
+                    : cardioDone.length
+                      ? cardioDone.map(cardioSummary).join(' + ')
+                      : 'Esteira, bike ou os dois'
               }
               absId={absId}
-              machine={cardio.kind}
+              machine={cardioDone[0]?.kind ?? 'esteira'}
               onPress={() => goTo(index + 1 + k)}
             />
           ))}
@@ -474,21 +494,20 @@ function BlockStep({
   );
 }
 
-function CardioStep({
+/** One cardio machine: off until tapped, then its fields to type in. */
+function CardioMachine({
   cardio,
   onChange,
-  onMachine,
   last,
 }: {
   cardio: DraftCardio;
   onChange: (patch: Partial<DraftCardio>) => void;
-  onMachine: (kind: CardioKind) => void;
   last: ReturnType<typeof lastCardio>;
 }) {
   const colors = useColors();
   const machine = CARDIO_MACHINES[cardio.kind];
-  const n = (v: number) => String(v).replace('.', ',');
-  const toggleDone = () => {
+  const treadmill = cardio.kind === 'esteira';
+  const toggle = () => {
     const done = !cardio.done;
     onChange({ done });
     if (done)
@@ -497,153 +516,134 @@ function CardioStep({
       ).catch(() => {});
   };
   return (
-    <View style={{ gap: space.lg }}>
-      <StepIntro tag="Cardio" text="Para terminar: esteira ou bike." />
-      <Segmented
-        label="Aparelho de cardio"
-        options={(Object.keys(CARDIO_MACHINES) as CardioKind[]).map((k) => ({
-          value: k,
-          label: CARDIO_MACHINES[k].label,
-        }))}
-        value={cardio.kind}
-        onChange={onMachine}
-      />
-      <ExerciseImage exercise={machine} height={180} radius={radii.hero} />
-      <Text
-        accessibilityRole="header"
-        style={[
-          type.title,
-          { color: colors.ink, fontSize: 26, lineHeight: 31 },
-        ]}
-      >
-        {machine.name}
-      </Text>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          backgroundColor: colors.accentSoft,
-          borderRadius: radii.tile,
-          padding: 12,
-        }}
-      >
-        <Icon name="calendar" size={18} color={colors.accentInk} />
-        <Text style={[type.small, { color: colors.ink, flex: 1 }]}>
-          {last
-            ? `Última vez (${dayMonth(last.date)}): ${cardioSummary(last)}`
-            : `Primeira vez na ${machine.label.toLowerCase()} por aqui.`}
-        </Text>
-      </View>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          rowGap: space.lg,
-          columnGap: space.xl,
-          backgroundColor: colors.surface,
-          borderRadius: radii.card,
-          padding: space.lg,
-        }}
-      >
-        <Stepper
-          label="Tempo (min)"
-          value={cardio.durationMin}
-          min={1}
-          max={600}
-          step={1}
-          onChange={(durationMin) => onChange({ durationMin })}
-        />
-        <Stepper
-          label="Distância (km)"
-          value={cardio.distanceKm}
-          min={0}
-          max={200}
-          step={0.1}
-          format={(v) => (v > 0 ? n(v) : '—')}
-          onChange={(distanceKm) => onChange({ distanceKm })}
-        />
-        {cardio.kind === 'esteira' ? (
-          <>
-            <Stepper
-              label="Velocidade (km/h)"
-              value={cardio.speedKmh}
-              min={0}
-              max={40}
-              step={0.5}
-              format={n}
-              onChange={(speedKmh) => onChange({ speedKmh })}
-            />
-            <Stepper
-              label="Inclinação (%)"
-              value={cardio.inclinePct}
-              min={0}
-              max={30}
-              step={0.5}
-              format={n}
-              onChange={(inclinePct) => onChange({ inclinePct })}
-            />
-          </>
-        ) : (
-          <Stepper
-            label="Nível"
-            value={cardio.level}
-            min={0}
-            max={50}
-            step={1}
-            onChange={(level) => onChange({ level })}
-          />
-        )}
-      </View>
-
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        borderRadius: radii.card,
+        borderWidth: 1.5,
+        borderColor: cardio.done ? colors.accent : colors.surfaceBorder,
+        padding: space.md,
+        gap: space.md,
+      }}
+    >
       <Pressable
-        accessibilityRole="checkbox"
+        accessibilityRole="switch"
         accessibilityState={{ checked: cardio.done }}
-        onPress={toggleDone}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 10,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: cardio.done ? colors.accentSoft : colors.surface,
-          borderWidth: 1.5,
-          borderColor: cardio.done ? colors.accent : colors.surfaceBorder,
-          opacity: pressed ? 0.8 : 1,
-        })}
+        accessibilityLabel={`Fiz ${machine.label.toLowerCase()}`}
+        onPress={toggle}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
+        <ExerciseImage
+          exercise={machine}
+          size={64}
+          radius={16}
+          animate={cardio.done}
+          frame={cardio.done ? undefined : 1}
+        />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[type.itemTitle, { color: colors.ink }]}>
+            {machine.name}
+          </Text>
+          <Text style={[type.caption, { color: colors.inkSecondary }]}>
+            {last
+              ? `Última vez (${dayMonth(last.date)}): ${cardioSummary(last)}`
+              : 'Ainda sem registro'}
+          </Text>
+        </View>
         <View
           style={{
-            width: 28,
-            height: 28,
-            borderRadius: 14,
+            width: 34,
+            height: 34,
+            borderRadius: 17,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: cardio.done ? colors.accent : colors.surfaceMuted,
           }}
         >
           <Icon
-            name="check"
-            size={16}
+            name={cardio.done ? 'check' : 'plus'}
+            size={18}
             color={cardio.done ? colors.onAccent : colors.inkSecondary}
-            strokeWidth={2.8}
+            strokeWidth={2.6}
           />
         </View>
-        <Text style={[type.label, { color: colors.ink }]}>
-          {cardio.done ? 'Cardio feito' : 'Marcar cardio como feito'}
-        </Text>
       </Pressable>
-      <Text
-        style={[
-          type.caption,
-          { color: colors.inkSecondary, textAlign: 'center' },
-        ]}
-      >
-        O cardio só entra no registro se estiver marcado como feito.
+
+      {cardio.done ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Field
+            label="Tempo (min)"
+            value={cardio.durationMin}
+            onChange={(durationMin) => onChange({ durationMin })}
+            decimal
+          />
+          <Field
+            label="Calorias (kcal)"
+            value={cardio.calories}
+            onChange={(calories) =>
+              onChange({ calories: Math.round(calories) })
+            }
+          />
+          <Field
+            label="Distância (km)"
+            value={cardio.distanceKm}
+            onChange={(distanceKm) => onChange({ distanceKm })}
+            decimal
+          />
+          {treadmill ? (
+            <>
+              <Field
+                label="Velocidade (km/h)"
+                value={cardio.speedKmh}
+                onChange={(speedKmh) => onChange({ speedKmh })}
+                decimal
+              />
+              <Field
+                label="Inclinação (%)"
+                value={cardio.inclinePct}
+                onChange={(inclinePct) => onChange({ inclinePct })}
+                decimal
+              />
+            </>
+          ) : (
+            <Field
+              label="Nível"
+              value={cardio.level}
+              onChange={(level) => onChange({ level: Math.round(level) })}
+            />
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** A number the user types, with its label, half a row wide. */
+function Field({
+  label,
+  value,
+  onChange,
+  decimal,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  decimal?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <View style={{ width: '48%', flexGrow: 1, gap: 6 }}>
+      <Text style={[type.caption, { color: colors.inkSecondary }]}>
+        {label}
       </Text>
+      <View style={{ flexDirection: 'row' }}>
+        <NumberCell
+          label={label}
+          value={value}
+          onChange={onChange}
+          decimal={decimal}
+        />
+      </View>
     </View>
   );
 }

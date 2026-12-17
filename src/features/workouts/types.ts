@@ -55,6 +55,7 @@ export type CardioLog = {
   speedKmh: number | null;
   inclinePct: number | null;
   level: number | null;
+  calories: number | null;
 };
 
 export type BodyWeight = {
@@ -99,6 +100,7 @@ export type DraftCardio = {
   speedKmh: number;
   inclinePct: number;
   level: number;
+  calories: number;
   done: boolean;
 };
 
@@ -117,7 +119,8 @@ export type ActiveWorkout = {
   feel: Record<string, { rir: number | null; kneePain: number | null }>;
   /** Abs exercise chosen for the abs step; its sets live in `logs`. */
   absId?: string | null;
-  cardio?: DraftCardio;
+  /** Per machine: what was done on it; saved only when marked done. */
+  cardios?: Record<CardioKind, DraftCardio>;
 };
 
 export type DraftSet = { reps: number; weightKg: number; done: boolean };

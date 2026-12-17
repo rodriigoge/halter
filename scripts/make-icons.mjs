@@ -1,6 +1,6 @@
-// Draws the app icons as PNGs, with no dependencies: a lavender workout
-// card ("ficha") with a lime dumbbell in front, on a dark background. Pieces
-// are cut apart by an outline in the background colour, as in Contta's icon.
+// Draws the app icons as PNGs, with no dependencies: an "H" that is also a
+// dumbbell (lime plates for the legs, the bar as the crossbar) with lavender
+// collars on the outside, on a dark background.
 // Run: node scripts/make-icons.mjs
 import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -73,41 +73,26 @@ function rect(x, y, w, h, r, deg = 0, px = 0, py = 0, grow = 0) {
     return dx * dx + dy * dy <= rr * rr;
   };
 }
-const any = (shapes) => (x, y) => shapes.some((s) => s(x, y));
 const full = () => true;
 
-const OUTLINE = 2; // half of the 4-unit cut-out stroke
-
-// The ficha: a card tilted -10° with three list lines.
-const CARD = [24, 20, 44, 54, 8, -10, 46, 46];
-const LINES = [
-  [31, 30, 20, 5, 2.5],
-  [31, 40, 28, 5, 2.5],
-  [31, 50, 16, 5, 2.5],
-].map(([x, y, w, h, r]) => rect(x, y, w, h, r, -10, 46, 46));
-
-// The dumbbell tilted -30° around (60, 66), painted piece by piece.
-const DUMBBELL = [
-  [36, 63, 48, 6, 3],
-  [42, 51, 8, 30, 3],
-  [70, 51, 8, 30, 3],
-  [34, 57, 6, 18, 3],
-  [80, 57, 6, 18, 3],
+// x, y, width, height, radius in the 0..100 design space.
+const PLATES = [
+  [20, 22, 17, 56, 8],
+  [63, 22, 17, 56, 8],
 ];
-const piece = ([x, y, w, h, r], grow = 0) =>
-  rect(x, y, w, h, r, -30, 60, 66, grow);
+const BAR = [35, 45, 30, 10, 4];
+const COLLARS = [
+  [12, 36, 6, 28, 3],
+  [82, 36, 6, 28, 3],
+];
 
-/** The mark's layers; `cut` paints the cut-outs (background or clear). */
-function mark({ card, bell, cut }) {
-  const layers = [
-    { shape: rect(...CARD), color: card },
-    { shape: any(LINES), color: cut },
+/** The mark's layers: lime "H" (plates and bar) and lavender collars. */
+function mark({ h, collar }) {
+  return [
+    ...COLLARS.map((c) => ({ shape: rect(...c), color: collar })),
+    ...PLATES.map((p) => ({ shape: rect(...p), color: h })),
+    { shape: rect(...BAR), color: h },
   ];
-  for (const p of DUMBBELL) {
-    layers.push({ shape: piece(p, OUTLINE), color: cut });
-    layers.push({ shape: piece(p), color: bell });
-  }
-  return layers;
 }
 
 /* Rasteriser */
@@ -120,7 +105,7 @@ function mark({ card, bell, cut }) {
 function render(
   size,
   layers,
-  { scale = 1, offset = [-4, -2], samples = 4 } = {},
+  { scale = 1, offset = [0, 0], samples = 4 } = {},
 ) {
   const out = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
@@ -161,7 +146,7 @@ function render(
 }
 
 const background = (shape) => ({ shape, color: BG, background: true });
-const colors = { card: LAVENDER, bell: LIME, cut: BG };
+const colors = { h: LIME, collar: LAVENDER };
 
 const dir = new URL('../assets/icon/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -180,10 +165,8 @@ write(
 // Android adaptive icon: the background colour comes from app.json and the
 // launcher may crop it to a circle, so the art shrinks into the safe zone.
 write('adaptive-foreground.png', render(1024, mark(colors), { scale: 0.8 }));
-// Themed (monochrome) icon: one colour, the cut-outs become transparent.
+// Themed (monochrome) icon: the whole mark in one colour.
 write(
   'adaptive-monochrome.png',
-  render(1024, mark({ card: WHITE, bell: WHITE, cut: CLEAR }), {
-    scale: 0.8,
-  }),
+  render(1024, mark({ h: WHITE, collar: WHITE }), { scale: 0.8 }),
 );

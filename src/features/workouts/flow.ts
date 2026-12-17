@@ -1,4 +1,4 @@
-import { EXERCISES, type Exercise } from '../exercises/catalog';
+import { EXERCISES, exerciseById, type Exercise } from '../exercises/catalog';
 import type {
   CardioKind,
   CardioLog,
@@ -8,7 +8,8 @@ import type {
 } from './types';
 
 // The order of a workout: the plan's blocks (one exercise, or a bi-set or
-// tri-set done back to back), then an abs step and a cardio step.
+// tri-set done back to back), then an abs step (only when the plan has no
+// abs exercise of its own: one abs a day) and a cardio step.
 
 /** Longest run of exercises done together. */
 export const MAX_BLOCK = 3;
@@ -64,13 +65,21 @@ export function canLinkNext(
   return block ? block.indexOf(joined[index]) < block.length - 1 : false;
 }
 
+/** Whether the plan already has an abs exercise. */
+export function planHasAbs(exercises: { exerciseId: string }[]): boolean {
+  return exercises.some(
+    (pe) => exerciseById(pe.exerciseId)?.group === 'abdomen',
+  );
+}
+
 export function workoutSteps(exercises: PlanExercise[]): WorkoutStep[] {
+  const blocks: WorkoutStep[] = planBlocks(exercises).map((items) => ({
+    kind: 'block' as const,
+    items,
+  }));
   return [
-    ...planBlocks(exercises).map((items) => ({
-      kind: 'block' as const,
-      items,
-    })),
-    { kind: 'abs' },
+    ...blocks,
+    ...(planHasAbs(exercises) ? [] : [{ kind: 'abs' as const }]),
     { kind: 'cardio' },
   ];
 }
@@ -130,40 +139,56 @@ export function lastCardio(
   return best;
 }
 
+export const CARDIO_KINDS = Object.keys(CARDIO_MACHINES) as CardioKind[];
+
 /** Cardio fields prefilled from the last time on that machine. */
 export function draftCardio(
   data: Pick<WorkoutData, 'sessions' | 'cardio'>,
-  kind?: CardioKind,
+  kind: CardioKind,
 ): DraftCardio {
   const last = lastCardio(data, kind);
   return {
-    kind: kind ?? last?.kind ?? 'esteira',
+    kind,
     durationMin: last?.durationMin ?? 20,
     distanceKm: last?.distanceKm ?? 0,
     speedKmh: last?.speedKmh ?? 6,
     inclinePct: last?.inclinePct ?? 0,
     level: last?.level ?? 5,
+    calories: last?.calories ?? 0,
     done: false,
   };
 }
 
-/** The cardio to save, or null when it was not done. */
-export function finishedCardio(
-  draft: DraftCardio | undefined,
-): Omit<CardioLog, 'id' | 'sessionId'> | null {
-  if (!draft?.done || draft.durationMin <= 0) return null;
-  const treadmill = draft.kind === 'esteira';
-  return {
-    kind: draft.kind,
-    durationMin: draft.durationMin,
-    distanceKm: draft.distanceKm > 0 ? draft.distanceKm : null,
-    speedKmh: treadmill ? draft.speedKmh : null,
-    inclinePct: treadmill ? draft.inclinePct : null,
-    level: treadmill ? null : Math.round(draft.level),
-  };
+/** One draft per machine, both off until marked as done. */
+export function draftCardios(
+  data: Pick<WorkoutData, 'sessions' | 'cardio'>,
+): Record<CardioKind, DraftCardio> {
+  return Object.fromEntries(
+    CARDIO_KINDS.map((k) => [k, draftCardio(data, k)]),
+  ) as Record<CardioKind, DraftCardio>;
 }
 
-/** "30 min · 3,2 km · 6,5 km/h · 2%" */
+/** The cardio to save: each machine marked done, with its own fields. */
+export function finishedCardio(
+  drafts: Partial<Record<CardioKind, DraftCardio>> | undefined,
+): Omit<CardioLog, 'id' | 'sessionId'>[] {
+  return CARDIO_KINDS.map((k) => drafts?.[k])
+    .filter((d): d is DraftCardio => Boolean(d?.done && d.durationMin > 0))
+    .map((d) => {
+      const treadmill = d.kind === 'esteira';
+      return {
+        kind: d.kind,
+        durationMin: d.durationMin,
+        distanceKm: d.distanceKm > 0 ? d.distanceKm : null,
+        speedKmh: treadmill ? d.speedKmh : null,
+        inclinePct: treadmill ? d.inclinePct : null,
+        level: treadmill ? null : Math.round(d.level),
+        calories: d.calories > 0 ? Math.round(d.calories) : null,
+      };
+    });
+}
+
+/** "30 min · 3,2 km · 6,5 km/h · 2% inclinação · 250 kcal" */
 export function cardioSummary(c: {
   kind: CardioKind;
   durationMin: number;
@@ -171,6 +196,7 @@ export function cardioSummary(c: {
   speedKmh: number | null;
   inclinePct: number | null;
   level: number | null;
+  calories?: number | null;
 }): string {
   const n = (v: number) => String(v).replace('.', ',');
   const parts = [`${n(c.durationMin)} min`];
@@ -179,5 +205,6 @@ export function cardioSummary(c: {
     if (c.speedKmh !== null) parts.push(`${n(c.speedKmh)} km/h`);
     if (c.inclinePct) parts.push(`${n(c.inclinePct)}% inclinação`);
   } else if (c.level !== null) parts.push(`nível ${c.level}`);
+  if (c.calories) parts.push(`${c.calories} kcal`);
   return parts.join(' · ');
 }
