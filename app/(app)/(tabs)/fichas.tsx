@@ -1,29 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { MuscleThumb } from '../../../src/design-system/BodyMap';
 import {
   Button,
-  Dot,
+  Card,
   ErrorBanner,
   IconButton,
   LetterBadge,
   Screen,
   Segmented,
+  Tag,
 } from '../../../src/design-system/components';
 import { Icon } from '../../../src/design-system/Icon';
 import { useColors } from '../../../src/design-system/theme';
-import {
-  fonts,
-  pastelInk,
-  radii,
-  space,
-  type,
-} from '../../../src/design-system/tokens';
+import { radii, space, type } from '../../../src/design-system/tokens';
 import { today, WEEKDAYS } from '../../../src/shared/dates';
-import {
-  GROUP_COLOR,
-  GROUP_LABEL,
-} from '../../../src/features/exercises/catalog';
+import { GROUP_LABEL } from '../../../src/features/exercises/catalog';
 import { nextPlan, planGroups } from '../../../src/features/workouts/stats';
 import {
   TEMPLATES,
@@ -79,8 +72,7 @@ export default function Fichas() {
         <IconButton
           icon="plus"
           label="Nova ficha"
-          filled
-          size={48}
+          tone="accent"
           onPress={() => router.push('/ficha/nova')}
         />
       </View>
@@ -110,11 +102,9 @@ export default function Fichas() {
                 onPress={() => router.push(`/ficha/${p.id}`)}
                 style={({ pressed }) => ({
                   backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.surfaceBorder,
-                  borderRadius: 26,
+                  borderRadius: radii.card,
                   padding: 18,
-                  gap: 14,
+                  gap: 18,
                   opacity: pressed ? 0.85 : 1,
                 })}
               >
@@ -125,12 +115,16 @@ export default function Fichas() {
                     gap: 14,
                   }}
                 >
-                  <LetterBadge letter={p.letter} highlighted={isNext} />
+                  <LetterBadge
+                    letter={p.letter}
+                    size={56}
+                    highlighted={isNext}
+                  />
                   <View style={{ flex: 1 }}>
                     <Text
                       style={[
-                        type.bodyStrong,
-                        { color: colors.ink, fontSize: 17 },
+                        type.title,
+                        { color: colors.ink, fontSize: 20, lineHeight: 25 },
                       ]}
                     >
                       {p.title}
@@ -144,38 +138,56 @@ export default function Fichas() {
                       {[
                         p.weekday !== null ? WEEKDAYS[p.weekday] : null,
                         `${p.exercises.length} exercícios`,
-                        isNext ? 'próxima' : null,
                       ]
                         .filter(Boolean)
                         .join(' · ')}
                     </Text>
                   </View>
-                  <Icon
-                    name="chevronRight"
-                    size={18}
-                    color={colors.inkSecondary}
-                  />
+                  {isNext ? (
+                    <Tag
+                      label="Próxima"
+                      color={colors.accentInk}
+                      background={colors.accentSoft}
+                    />
+                  ) : (
+                    <Icon
+                      name="chevronRight"
+                      size={18}
+                      color={colors.inkSecondary}
+                    />
+                  )}
                 </View>
                 {groups.length > 0 ? (
-                  <View
-                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
-                  >
+                  <View style={{ flexDirection: 'row', gap: 5 }}>
                     {groups.map((g) => (
-                      <View
-                        key={g}
-                        style={{
-                          height: 28,
-                          paddingHorizontal: 10,
-                          borderRadius: 14,
-                          backgroundColor: colors.surfaceMuted,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <Dot color={GROUP_COLOR[g]} />
+                      <View key={g} style={{ flex: 1, maxWidth: 54, gap: 6 }}>
+                        <View
+                          style={{
+                            height: 48,
+                            borderRadius: 17,
+                            overflow: 'hidden',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: colors.surfaceMuted,
+                          }}
+                        >
+                          <MuscleThumb
+                            group={g}
+                            width={44}
+                            outline={colors.surfaceMuted}
+                          />
+                        </View>
                         <Text
-                          style={[type.captionStrong, { color: colors.ink }]}
+                          numberOfLines={1}
+                          style={[
+                            type.caption,
+                            {
+                              fontSize: 10.5,
+                              letterSpacing: -0.2,
+                              textAlign: 'center',
+                              color: colors.inkSecondary,
+                            },
+                          ]}
                         >
                           {GROUP_LABEL[g]}
                         </Text>
@@ -190,8 +202,8 @@ export default function Fichas() {
             accessibilityRole="button"
             onPress={() => router.push('/ficha/nova')}
             style={({ pressed }) => ({
-              height: 92,
-              borderRadius: 26,
+              height: 84,
+              borderRadius: radii.card,
               borderWidth: 1.5,
               borderStyle: 'dashed',
               borderColor: colors.muscleOff,
@@ -211,68 +223,85 @@ export default function Fichas() {
       ) : (
         <View style={{ gap: space.md }}>
           {TEMPLATES.map((t) => (
-            <View
-              key={t.id}
-              style={{
-                backgroundColor: t.color,
-                borderRadius: 26,
-                padding: space.xl,
-                gap: 10,
-              }}
-            >
+            <Card key={t.id} style={{ gap: 14 }}>
               <View
                 style={{
                   flexDirection: 'row',
                   justifyContent: 'space-between',
-                  alignItems: 'center',
+                  gap: space.md,
                 }}
               >
-                <View
-                  style={{
-                    height: 26,
-                    paddingHorizontal: 10,
-                    borderRadius: 13,
-                    backgroundColor: 'rgba(17,18,20,0.1)',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text style={[type.captionStrong, { color: pastelInk }]}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text
+                    style={[
+                      type.title,
+                      { color: colors.ink, fontSize: 21, lineHeight: 26 },
+                    ]}
+                  >
+                    {t.name}
+                  </Text>
+                  <Text style={[type.small, { color: colors.inkSecondary }]}>
+                    {t.level}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 7 }}>
+                  <View style={{ flexDirection: 'row', gap: 5 }}>
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <View
+                        key={i}
+                        style={{
+                          width: 7,
+                          height: 22,
+                          borderRadius: 4,
+                          backgroundColor:
+                            i < parseInt(t.frequency, 10)
+                              ? colors.accent
+                              : colors.track,
+                        }}
+                      />
+                    ))}
+                  </View>
+                  <Text
+                    style={[type.captionStrong, { color: colors.inkSecondary }]}
+                  >
                     {t.frequency}
                   </Text>
                 </View>
-                <Text style={[type.captionStrong, { color: pastelInk }]}>
-                  {t.level}
-                </Text>
               </View>
               <Text
-                style={{
-                  fontFamily: fonts.display,
-                  fontSize: 22,
-                  color: pastelInk,
-                  marginTop: 4,
-                }}
+                style={[
+                  type.body,
+                  { color: colors.inkSecondary, fontSize: 14, lineHeight: 21 },
+                ]}
               >
-                {t.name}
-              </Text>
-              <Text style={[type.small, { color: '#34353A' }]}>
                 {t.description}
               </Text>
-              <Text style={[type.caption, { color: '#34353A' }]}>
-                {t.plans.map((p) => `${p.letter}: ${p.title}`).join(' · ')}
-              </Text>
+              <View style={{ gap: 8 }}>
+                {t.plans.map((p) => (
+                  <View
+                    key={p.letter}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <LetterBadge letter={p.letter} size={30} />
+                    <Text style={[type.label, { color: colors.ink, flex: 1 }]}>
+                      {p.title}
+                    </Text>
+                  </View>
+                ))}
+              </View>
               <Button
                 label="Usar como base"
-                variant="ink"
+                variant="secondary"
                 loading={busy === t.id}
                 disabled={busy !== null && busy !== t.id}
                 onPress={() => applyTemplate(t)}
-                style={{
-                  alignSelf: 'flex-start',
-                  minHeight: 44,
-                  borderRadius: radii.pill,
-                }}
+                style={{ minHeight: 48 }}
               />
-            </View>
+            </Card>
           ))}
         </View>
       )}

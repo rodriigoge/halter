@@ -1,19 +1,19 @@
 # Halter
 
-App pessoal de musculação para Android. Monte suas fichas de treino (A, B, C… quantas quiser) escolhendo exercícios por grupo muscular, cada um com demonstração animada, e registre cada treino com carga, repetições, RIR e dor no joelho.
+App pessoal de musculação para Android. Monte suas fichas de treino (A, B, C… quantas quiser) escolhendo exercícios por grupo muscular, cada um com demonstração animada, e registre cada treino com carga e repetições.
 
 É um projeto de uso próprio: não é publicado em loja e é instalado direto por APK. Usa a mesma conta (Google ou e-mail) do Ritmo e do Contta.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/inicio.png" alt="Início com a semana, o próximo treino, peso, volume e frequência" width="240"></td>
+    <td><img src="docs/screenshots/inicio.png" alt="Início com a semana, o próximo treino, peso e frequência" width="240"></td>
     <td><img src="docs/screenshots/montar-ficha.png" alt="Montar ficha escolhendo os grupos musculares no mapa do corpo" width="240"></td>
-    <td><img src="docs/screenshots/treino.png" alt="Treino em andamento com séries, carga, RIR e dor no joelho" width="240"></td>
+    <td><img src="docs/screenshots/treino.png" alt="Treino em andamento com séries, carga e repetições" width="240"></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/exercicio.png" alt="Detalhe do exercício com demonstração e histórico" width="240"></td>
     <td><img src="docs/screenshots/biblioteca.png" alt="Biblioteca de exercícios com filtro de impacto no joelho" width="240"></td>
-    <td><img src="docs/screenshots/evolucao.png" alt="Evolução com peso, volume e séries por grupo" width="240"></td>
+    <td><img src="docs/screenshots/evolucao.png" alt="Evolução com peso, treinos e séries por grupo" width="240"></td>
   </tr>
 </table>
 
@@ -23,13 +23,13 @@ Layout de referência: [Halter — Layout v1](https://claude.ai/artifact/24KJt5T
 
 ## O que o app faz
 
-- **Início:** próximo treino (pelo dia da semana ou pela sequência A → B → C), semana, peso, volume dos últimos 7 dias e frequência no mês.
+- **Início:** próximo treino (pelo dia da semana ou pela sequência A → B → C), semana, músculos do treino, peso e frequência nos dois últimos meses. Dá para escolher qualquer ficha no dia.
 - **Fichas:** suas fichas e modelos prontos (ABC, Superior/Inferior, Full body, Push/Pull/Legs) para usar como base.
 - **Montar ficha:** grupos musculares no mapa do corpo, exercícios da biblioteca, séries e faixa de repetições, observação e ordem.
 - **Exercícios:** biblioteca com busca, filtro por grupo e por impacto no joelho; cada exercício tem fotos alternadas como GIF, passo a passo, última carga, recorde e histórico.
-- **Treino em andamento:** carga e reps de cada série já preenchidas com a última vez, ✓ por série, RIR e dor no joelho (0–10). Fica salvo no celular até concluir; sem timer de descanso.
-- **Evolução:** peso corporal, treinos por semana, volume, séries por grupo e recordes, por período.
-- **Joelho:** todo exercício tem impacto baixo, médio ou alto no joelho, com aviso na ficha e filtro na biblioteca.
+- **Treino em andamento:** carga e reps de cada série já preenchidas com a última vez, ✓ por série. Fica salvo no celular até concluir; sem timer de descanso.
+- **Evolução:** peso corporal, treinos por semana, séries por grupo e recordes, por período.
+- **Joelho:** todo exercício tem impacto baixo, médio ou alto no joelho, com etiqueta nos exercícios e filtro na biblioteca.
 
 ## Tecnologias
 

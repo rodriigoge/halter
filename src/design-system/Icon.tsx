@@ -3,6 +3,10 @@ import Svg, { Path } from 'react-native-svg';
 // Stroke icons drawn on a 24px grid, one path each, as in the layout.
 const PATHS = {
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  layers: 'M12 4 3 9l9 5 9-5zM3 14l9 5 9-5',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   clipboard: 'M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 12h7M8.5 16h5',
   dumbbell: 'M3 9v6M6.5 7v10M17.5 7v10M21 9v6M6.5 12h11',
   bars: 'M5 20V12M10 20V6M15 20v-9M20 20V4',

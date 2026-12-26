@@ -9,7 +9,6 @@ export type Template = {
   frequency: string;
   level: string;
   description: string;
-  color: string;
   plans: PlanDraft[];
 };
 
@@ -46,7 +45,6 @@ export const TEMPLATES: Template[] = [
     level: 'Iniciante e intermediário',
     description:
       'Um dia de pernas, um de peito e costas e um de ombros e braços.',
-    color: '#E6F7A8',
     plans: [
       plan('A', 'Pernas', 1, [
         ['leg-press-45', 4, 8, 12],
@@ -81,7 +79,6 @@ export const TEMPLATES: Template[] = [
     level: 'Intermediário',
     description:
       'Dois treinos de tronco e dois de pernas: cada grupo duas vezes na semana.',
-    color: '#DCD6FB',
     plans: [
       plan('A', 'Superior 1', 1, [
         ['supino-reto-barra', 4, 6, 8],
@@ -122,7 +119,6 @@ export const TEMPLATES: Template[] = [
     frequency: '3x por semana',
     level: 'Iniciante',
     description: 'Todos os grupos em cada treino, com poucos exercícios.',
-    color: '#CDE7F7',
     plans: [
       plan('A', 'Corpo inteiro A', 1, [
         ['leg-press-45', 3, 10, 12],
@@ -153,7 +149,6 @@ export const TEMPLATES: Template[] = [
     frequency: '6x por semana',
     level: 'Avançado',
     description: 'Ciclo de três treinos repetido duas vezes na semana.',
-    color: '#FDDDBB',
     plans: [
       plan('A', 'Empurrar', null, [
         ['supino-reto-barra', 4, 6, 8],

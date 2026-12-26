@@ -1,15 +1,16 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import {
   Button,
   Chip,
   EmptyState,
   IconButton,
-  LetterBadge,
   Screen,
   SectionHeader,
+  SideScroll,
+  ToggleMark,
 } from '../../src/design-system/components';
 import { ExerciseImage } from '../../src/design-system/ExerciseImage';
 import { Icon } from '../../src/design-system/Icon';
@@ -38,9 +39,7 @@ import type {
 } from '../../src/features/workouts/types';
 import {
   ExerciseSets,
-  FeelPickers,
-  NumberCell,
-  type Feel,
+  NumberTile,
 } from '../../src/features/workouts/WorkoutParts';
 import {
   prefillSets,
@@ -48,7 +47,6 @@ import {
 } from '../../src/features/workouts/WorkoutProvider';
 
 const ABS_TARGET = { sets: 3, repsMin: 12, repsMax: 12 };
-const NO_FEEL: Feel = { rir: null, kneePain: null };
 
 export default function Treino() {
   const colors = useColors();
@@ -88,12 +86,6 @@ export default function Treino() {
 
   const setSets = (id: string, next: DraftSet[]) =>
     w.updateActive((a) => ({ ...a, logs: { ...a.logs, [id]: next } }));
-  const setFeel = (ids: string[], patch: Partial<Feel>) =>
-    w.updateActive((a) => {
-      const feel = { ...a.feel };
-      for (const id of ids) feel[id] = { ...(feel[id] ?? NO_FEEL), ...patch };
-      return { ...a, feel };
-    });
   const setCardio = (kind: CardioKind, patch: Partial<DraftCardio>) =>
     w.updateActive((a) => {
       const current = a.cardios ?? cardios;
@@ -210,7 +202,8 @@ export default function Treino() {
               icon="back"
               label="Etapa anterior"
               onPress={() => goTo(index - 1)}
-              size={54}
+              size={58}
+              tone="muted"
             />
           ) : null}
           {isLast ? (
@@ -236,31 +229,41 @@ export default function Treino() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
       >
         <IconButton icon="close" label="Sair do treino" onPress={close} />
-        <View style={{ flex: 1 }}>
-          <Text style={[type.caption, { color: colors.inkSecondary }]}>
-            Ficha {plan.letter} · etapa {index + 1} de {steps.length}
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Text
+            numberOfLines={1}
+            style={[type.itemTitle, { color: colors.ink }]}
+          >
+            Ficha {plan.letter} · {plan.title}
           </Text>
-          <Text numberOfLines={1} style={[type.section, { color: colors.ink }]}>
-            {plan.title}
+          <Text style={[type.small, { color: colors.inkSecondary }]}>
+            Etapa {index + 1} de {steps.length}
           </Text>
         </View>
         {!isLast ? (
           <Pressable
             accessibilityRole="button"
             onPress={confirmFinish}
-            hitSlop={10}
+            style={({ pressed }) => ({
+              height: 48,
+              paddingHorizontal: 16,
+              borderRadius: 24,
+              justifyContent: 'center',
+              backgroundColor: colors.surface,
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            <Text style={[type.smallStrong, { color: colors.accentInk }]}>
-              Concluir
-            </Text>
+            <Text style={[type.label, { color: colors.ink }]}>Concluir</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <View style={{ width: 48 }} />
+        )}
       </View>
 
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: steps.length, now: index + 1 }}
-        style={{ flexDirection: 'row', gap: 4 }}
+        style={{ flexDirection: 'row', gap: 5, marginBottom: 4 }}
       >
         {steps.map((s, i) => {
           const done = stepDone(s);
@@ -280,8 +283,8 @@ export default function Treino() {
                     : done === 'full'
                       ? colors.accent
                       : done === 'some'
-                        ? colors.accentInk
-                        : colors.surfaceMuted,
+                        ? colors.muscleOff
+                        : colors.track,
               }}
             />
           );
@@ -289,31 +292,13 @@ export default function Treino() {
       </View>
 
       {step.kind === 'block' ? (
-        <BlockStep
-          items={step.items}
-          setsOf={setsOf}
-          setSets={setSets}
-          feel={active.feel[step.items[0].exerciseId] ?? NO_FEEL}
-          onFeel={(patch) =>
-            setFeel(
-              step.items.map((pe) => pe.exerciseId),
-              patch,
-            )
-          }
-        />
+        <BlockStep items={step.items} setsOf={setsOf} setSets={setSets} />
       ) : null}
 
       {step.kind === 'abs' ? (
         <View style={{ gap: space.lg }}>
-          <StepIntro
-            tag="Abdominal"
-            text="Para fechar a musculação. Escolha o exercício de hoje."
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
-          >
+          <StepIntro title="Abdominal" text="Escolha um para hoje" />
+          <SideScroll>
             {ABS_EXERCISES.map((e) => (
               <Chip
                 key={e.id}
@@ -322,7 +307,7 @@ export default function Treino() {
                 onPress={() => chooseAbs(e.id)}
               />
             ))}
-          </ScrollView>
+          </SideScroll>
           <ExerciseSets
             key={absId}
             data={w}
@@ -345,8 +330,8 @@ export default function Treino() {
       {step.kind === 'cardio' ? (
         <View style={{ gap: space.lg }}>
           <StepIntro
-            tag="Cardio"
-            text="Para terminar: esteira, bike ou os dois. Toque no que fez."
+            title="Cardio"
+            text="Esteira, bike ou os dois. Toque no que fez."
           />
           {CARDIO_KINDS.map((k) => (
             <CardioMachine
@@ -368,12 +353,11 @@ export default function Treino() {
       ) : null}
 
       {!isLast ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8, marginTop: space.sm }}>
           <SectionHeader title="A seguir" />
           {steps.slice(index + 1).map((s, k) => (
             <NextRow
               key={index + 1 + k}
-              step={s}
               title={stepTitle(s)}
               subtitle={
                 s.kind === 'block'
@@ -397,8 +381,6 @@ export default function Treino() {
                       ? cardioDone.map(cardioSummary).join(' + ')
                       : 'Esteira, bike ou os dois'
               }
-              absId={absId}
-              machine={cardioDone[0]?.kind ?? 'esteira'}
               onPress={() => goTo(index + 1 + k)}
             />
           ))}
@@ -408,32 +390,20 @@ export default function Treino() {
   );
 }
 
-function StepIntro({ tag, text }: { tag: string; text: string }) {
+function StepIntro({ title, text }: { title: string; text: string }) {
   const colors = useColors();
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        flexWrap: 'wrap',
-      }}
-    >
-      <View
-        style={{
-          backgroundColor: colors.accent,
-          borderRadius: 14,
-          paddingHorizontal: 12,
-          paddingVertical: 5,
-        }}
+    <View style={{ gap: 4 }}>
+      <Text
+        accessibilityRole="header"
+        style={[
+          type.title,
+          { color: colors.ink, fontSize: 30, lineHeight: 35 },
+        ]}
       >
-        <Text style={[type.captionStrong, { color: colors.onAccent }]}>
-          {tag.toUpperCase()}
-        </Text>
-      </View>
-      <Text style={[type.small, { color: colors.inkSecondary, flex: 1 }]}>
-        {text}
+        {title}
       </Text>
+      <Text style={[type.body, { color: colors.inkSecondary }]}>{text}</Text>
     </View>
   );
 }
@@ -443,14 +413,10 @@ function BlockStep({
   items,
   setsOf,
   setSets,
-  feel,
-  onFeel,
 }: {
   items: PlanExercise[];
   setsOf: (id: string) => DraftSet[];
   setSets: (id: string, sets: DraftSet[]) => void;
-  feel: Feel;
-  onFeel: (patch: Partial<Feel>) => void;
 }) {
   const colors = useColors();
   const w = useWorkouts();
@@ -458,10 +424,15 @@ function BlockStep({
   return (
     <View style={{ gap: space.lg }}>
       {label ? (
-        <StepIntro
-          tag={label}
-          text="Faça um exercício seguido do outro, sem descanso. Descanse no fim da volta."
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name="link" size={18} color={colors.accentInk} />
+          <Text style={[type.small, { color: colors.inkSecondary, flex: 1 }]}>
+            <Text style={[type.bodyStrong, { color: colors.ink }]}>
+              {label}
+            </Text>
+            {'  '}um seguido do outro, depois descanse
+          </Text>
+        </View>
       ) : null}
       {items.map((pe, i) => (
         <View
@@ -470,7 +441,7 @@ function BlockStep({
             label
               ? {
                   gap: space.md,
-                  paddingTop: i > 0 ? space.lg : 0,
+                  paddingTop: i > 0 ? space.xl : 4,
                   borderTopWidth: i > 0 ? 1 : 0,
                   borderTopColor: colors.surfaceBorder,
                 }
@@ -489,7 +460,6 @@ function BlockStep({
           />
         </View>
       ))}
-      <FeelPickers feel={feel} onChange={onFeel} />
     </View>
   );
 }
@@ -520,10 +490,8 @@ function CardioMachine({
       style={{
         backgroundColor: colors.surface,
         borderRadius: radii.card,
-        borderWidth: 1.5,
-        borderColor: cardio.done ? colors.accent : colors.surfaceBorder,
-        padding: space.md,
-        gap: space.md,
+        padding: 14,
+        gap: 14,
       }}
     >
       <Pressable
@@ -531,17 +499,17 @@ function CardioMachine({
         accessibilityState={{ checked: cardio.done }}
         accessibilityLabel={`Fiz ${machine.label.toLowerCase()}`}
         onPress={toggle}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}
       >
         <ExerciseImage
           exercise={machine}
-          size={64}
-          radius={16}
+          size={68}
+          radius={22}
           animate={cardio.done}
           frame={cardio.done ? undefined : 1}
         />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[type.itemTitle, { color: colors.ink }]}>
+          <Text style={[type.section, { color: colors.ink }]}>
             {machine.name}
           </Text>
           <Text style={[type.caption, { color: colors.inkSecondary }]}>
@@ -550,63 +518,53 @@ function CardioMachine({
               : 'Ainda sem registro'}
           </Text>
         </View>
-        <View
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 17,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: cardio.done ? colors.accent : colors.surfaceMuted,
-          }}
-        >
-          <Icon
-            name={cardio.done ? 'check' : 'plus'}
-            size={18}
-            color={cardio.done ? colors.onAccent : colors.inkSecondary}
-            strokeWidth={2.6}
-          />
-        </View>
+        <ToggleMark on={cardio.done} />
       </Pressable>
 
       {cardio.done ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Field
-            label="Tempo (min)"
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <NumberTile
+            label="Tempo"
+            unit="min"
             value={cardio.durationMin}
             onChange={(durationMin) => onChange({ durationMin })}
             decimal
           />
-          <Field
-            label="Calorias (kcal)"
+          <NumberTile
+            label="Calorias"
+            unit="kcal"
+            color={colors.heat}
             value={cardio.calories}
             onChange={(calories) =>
               onChange({ calories: Math.round(calories) })
             }
           />
-          <Field
-            label="Distância (km)"
+          <NumberTile
+            label="Distância"
+            unit="km"
             value={cardio.distanceKm}
             onChange={(distanceKm) => onChange({ distanceKm })}
             decimal
           />
           {treadmill ? (
             <>
-              <Field
-                label="Velocidade (km/h)"
+              <NumberTile
+                label="Velocidade"
+                unit="km/h"
                 value={cardio.speedKmh}
                 onChange={(speedKmh) => onChange({ speedKmh })}
                 decimal
               />
-              <Field
-                label="Inclinação (%)"
+              <NumberTile
+                label="Inclinação"
+                unit="%"
                 value={cardio.inclinePct}
                 onChange={(inclinePct) => onChange({ inclinePct })}
                 decimal
               />
             </>
           ) : (
-            <Field
+            <NumberTile
               label="Nível"
               value={cardio.level}
               onChange={(level) => onChange({ level: Math.round(level) })}
@@ -618,81 +576,33 @@ function CardioMachine({
   );
 }
 
-/** A number the user types, with its label, half a row wide. */
-function Field({
-  label,
-  value,
-  onChange,
-  decimal,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  decimal?: boolean;
-}) {
-  const colors = useColors();
-  return (
-    <View style={{ width: '48%', flexGrow: 1, gap: 6 }}>
-      <Text style={[type.caption, { color: colors.inkSecondary }]}>
-        {label}
-      </Text>
-      <View style={{ flexDirection: 'row' }}>
-        <NumberCell
-          label={label}
-          value={value}
-          onChange={onChange}
-          decimal={decimal}
-        />
-      </View>
-    </View>
-  );
-}
-
 function NextRow({
-  step,
   title,
   subtitle,
-  absId,
-  machine,
   onPress,
 }: {
-  step: WorkoutStep;
   title: string;
   subtitle: string;
-  absId: string;
-  machine: CardioKind;
   onPress: () => void;
 }) {
   const colors = useColors();
-  const imageOf =
-    step.kind === 'cardio'
-      ? CARDIO_MACHINES[machine]
-      : exerciseById(step.kind === 'abs' ? absId : step.items[0].exerciseId);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
+        minHeight: 56,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        padding: 10,
-        borderRadius: radii.row,
-        backgroundColor: colors.surface,
-        opacity: pressed ? 0.8 : 1,
+        paddingVertical: 9,
+        paddingHorizontal: 20,
+        borderRadius: 28,
+        borderWidth: 1,
+        borderColor: colors.surfaceBorder,
+        opacity: pressed ? 0.7 : 1,
       })}
     >
-      {imageOf ? (
-        <ExerciseImage
-          exercise={imageOf}
-          size={52}
-          radius={14}
-          animate={false}
-          frame={1}
-        />
-      ) : (
-        <LetterBadge letter="?" size={52} />
-      )}
       <View style={{ flex: 1 }}>
         <Text numberOfLines={2} style={[type.itemTitle, { color: colors.ink }]}>
           {title}

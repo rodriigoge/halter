@@ -1,22 +1,24 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { Legend, MonthDots } from '../../../src/design-system/charts';
+import { MonthDots, PillBars } from '../../../src/design-system/charts';
+import { MuscleThumb } from '../../../src/design-system/BodyMap';
 import {
   BigNumber,
   Button,
   Card,
-  Dot,
   EmptyState,
   ErrorBanner,
   IconButton,
   LetterBadge,
-  ProgressRing,
   Screen,
   SectionHeader,
   Sheet,
+  SideScroll,
+  StepRing,
+  Tag,
 } from '../../../src/design-system/components';
-import { Icon } from '../../../src/design-system/Icon';
+import { Icon, type IconName } from '../../../src/design-system/Icon';
 import { useColors } from '../../../src/design-system/theme';
 import { fonts, radii, space, type } from '../../../src/design-system/tokens';
 import {
@@ -30,17 +32,14 @@ import {
 } from '../../../src/shared/dates';
 import { useAuth } from '../../../src/features/auth/AuthProvider';
 import {
-  formatVolume,
-  highKneeExercises,
   nextPlan,
   planSetCount,
+  planSetsByGroup,
   relativeDay,
   sessionsBetween,
-  setsOf,
-  volumeKg,
 } from '../../../src/features/workouts/stats';
 import { useWorkouts } from '../../../src/features/workouts/WorkoutProvider';
-import { KNEE_COLOR } from '../../../src/features/exercises/catalog';
+import { GROUP_LABEL } from '../../../src/features/exercises/catalog';
 
 export default function Home() {
   const colors = useColors();
@@ -90,13 +89,10 @@ export default function Home() {
         date,
         label: WEEKDAYS_SHORT[(i + 1) % 7],
         number: parseISODate(date).getDate(),
-        tag: session ? (plan?.letter ?? '✓') : date === day ? 'hoje' : '·',
-        trained: Boolean(session),
+        letter: session ? (plan?.letter ?? '✓') : null,
         isToday: date === day,
       };
     });
-    const last7 = sessionsBetween(w.sessions, addDays(day, -6), day);
-    const sets7 = setsOf(w.sets, last7);
     const last14 = sessionsBetween(w.sessions, addDays(day, -13), day);
     const sortedWeights = [...w.weights].sort((a, b) =>
       a.date.localeCompare(b.date),
@@ -108,11 +104,9 @@ export default function Home() {
     return {
       next,
       week,
-      volume: formatVolume(volumeKg(sets7)),
-      sets7: sets7.length,
-      sessions7: last7.length,
       sessions14: last14.length,
       latest,
+      lastWeights: sortedWeights.slice(-7).map((x) => x.weightKg),
       delta:
         latest && first && latest !== first
           ? latest.weightKg - first.weightKg
@@ -123,15 +117,18 @@ export default function Home() {
         { year: now.getFullYear(), month: now.getMonth() },
       ],
     };
-  }, [w.plans, w.sessions, w.sets, w.weights, w.planById, day]);
+  }, [w.plans, w.sessions, w.weights, w.planById, day]);
 
   const next = view.next;
   const activeForNext = next && w.active?.planId === next.plan.id;
-  const activeDone = w.active
-    ? Object.values(w.active.logs)
-        .flat()
-        .filter((s) => s.done).length
-    : 0;
+  const exercisesDone =
+    next && w.active && activeForNext
+      ? next.plan.exercises.filter(
+          (pe) =>
+            (w.active?.logs[pe.exerciseId] ?? []).filter((x) => x.done)
+              .length >= pe.sets,
+        ).length
+      : 0;
   const trainedToday = view.trained.has(day);
   const firstName = user?.firstName ?? '';
   const title = w.active
@@ -141,7 +138,8 @@ export default function Home() {
       : next?.date === day
         ? `Dia de treino, ${firstName}`
         : `Bom descanso, ${firstName}`;
-  const knee = next ? highKneeExercises(next.plan) : [];
+  // Bars start a little under the lightest day, so the change is visible.
+  const weightFloor = Math.min(...view.lastWeights) - 2;
 
   return (
     <Screen refreshing={false} onRefresh={() => void w.reload()}>
@@ -156,7 +154,7 @@ export default function Home() {
             accessibilityRole="header"
             style={[
               type.title,
-              { color: colors.ink, fontSize: 30, lineHeight: 34, marginTop: 4 },
+              { color: colors.ink, fontSize: 28, lineHeight: 33, marginTop: 4 },
             ]}
           >
             {title}
@@ -165,7 +163,6 @@ export default function Home() {
         <IconButton
           icon="plus"
           label="Nova ficha"
-          size={48}
           onPress={() => router.push('/ficha/nova')}
         />
       </View>
@@ -174,62 +171,56 @@ export default function Home() {
 
       <View
         accessibilityLabel="Esta semana"
-        style={{ flexDirection: 'row', gap: 4 }}
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          paddingTop: 6,
+          paddingBottom: space.sm,
+        }}
       >
         {view.week.map((d) => (
           <View
             key={d.date}
             accessible
-            accessibilityLabel={`${d.label} ${d.number}${d.trained ? `, treino ${d.tag}` : ''}${d.isToday ? ', hoje' : ''}`}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              gap: 2,
-              paddingVertical: 8,
-              borderRadius: 16,
-              backgroundColor: d.isToday
-                ? colors.accent
-                : d.trained
-                  ? colors.surface
-                  : 'transparent',
-            }}
+            accessibilityLabel={`${d.label} ${d.number}${d.letter ? `, treino ${d.letter}` : ''}${d.isToday ? ', hoje' : ''}`}
+            style={{ alignItems: 'center', gap: 9 }}
           >
             <Text
               style={[
-                type.caption,
-                { color: d.isToday ? colors.onAccent : colors.inkSecondary },
+                d.isToday ? type.captionStrong : type.caption,
+                { color: d.isToday ? colors.ink : colors.inkSecondary },
               ]}
             >
-              {d.label}
+              {d.label.toLowerCase()}
             </Text>
-            <Text
+            <View
               style={{
-                fontFamily: fonts.display,
-                fontSize: 17,
-                color: d.isToday
-                  ? colors.onAccent
-                  : d.trained
-                    ? colors.accentInk
-                    : colors.ink,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: d.isToday
+                  ? colors.accent
+                  : d.letter
+                    ? colors.done
+                    : colors.surface,
               }}
             >
-              {d.number}
-            </Text>
-            <Text
-              style={[
-                type.captionStrong,
-                {
-                  fontSize: 11,
+              <Text
+                style={{
+                  fontFamily: fonts.semibold,
+                  fontSize: 15,
                   color: d.isToday
                     ? colors.onAccent
-                    : d.trained
-                      ? colors.accentInk
+                    : d.letter
+                      ? colors.onDone
                       : colors.inkSecondary,
-                },
-              ]}
-            >
-              {d.tag}
-            </Text>
+                }}
+              >
+                {d.letter ?? d.number}
+              </Text>
+            </View>
           </View>
         ))}
       </View>
@@ -244,83 +235,77 @@ export default function Home() {
       ) : null}
 
       {next ? (
-        <Card style={{ borderRadius: radii.hero, gap: space.lg }}>
+        <Card style={{ gap: 18 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: space.md,
+            }}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                accessibilityRole="header"
+                style={[type.title, { color: colors.ink, fontSize: 21 }]}
+              >
+                {activeForNext
+                  ? 'Treino em andamento'
+                  : next.date === day
+                    ? 'Treino de hoje'
+                    : 'Próximo treino'}
+              </Text>
+              <Text style={[type.label, { color: colors.inkSecondary }]}>
+                {next.plan.title}
+              </Text>
+            </View>
+            {next.plan.weekday !== null ? (
+              <Tag label={WEEKDAYS[next.plan.weekday].toLowerCase()} />
+            ) : null}
+          </View>
           <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: space.lg,
+              justifyContent: 'space-between',
             }}
           >
-            <ProgressRing
+            <View style={{ gap: 18 }}>
+              <PlanFact
+                icon="dumbbell"
+                color={colors.accentInk}
+                label="Exercícios"
+                value={next.plan.exercises.length}
+              />
+              <PlanFact
+                icon="layers"
+                color={colors.sets}
+                label="Séries"
+                value={planSetCount(next.plan)}
+              />
+            </View>
+            <StepRing
               letter={next.plan.letter}
-              progress={
-                activeForNext
-                  ? activeDone / Math.max(1, planSetCount(next.plan))
-                  : 1
-              }
+              caption={relativeDay(next.date, day).toLowerCase()}
+              steps={next.plan.exercises.length}
+              done={exercisesDone}
             />
-            <View style={{ flex: 1 }}>
-              <Text style={[type.overline, { color: colors.accentInk }]}>
-                {activeForNext ? 'Em andamento' : relativeDay(next.date, day)}
-              </Text>
-              <Text
-                style={[
-                  type.title,
-                  { color: colors.ink, fontSize: 24, marginTop: 4 },
-                ]}
-              >
-                {next.plan.title}
-              </Text>
-              <Text
-                style={[
-                  type.small,
-                  { color: colors.inkSecondary, marginTop: 2 },
-                ]}
-              >
-                {next.plan.exercises.length} exercícios ·{' '}
-                {planSetCount(next.plan)} séries
-              </Text>
-            </View>
           </View>
-          {knee.length > 0 ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                backgroundColor: colors.surfaceMuted,
-                borderRadius: 14,
-                padding: space.md,
-              }}
-            >
-              <Dot color={KNEE_COLOR.alto} />
-              <Text style={[type.small, { color: colors.ink, flex: 1 }]}>
-                {knee.length === 1
-                  ? '1 exercício'
-                  : `${knee.length} exercícios`}{' '}
-                com <Text style={{ fontFamily: fonts.bold }}>alto impacto</Text>{' '}
-                no joelho: {knee.join(', ').toLowerCase()}
-              </Text>
-            </View>
-          ) : null}
-          <Button
-            label={activeForNext ? 'Continuar treino' : 'Começar treino'}
-            icon="play"
-            onPress={() => train(next.plan.id)}
-          />
-          {w.plans.length > 1 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setChoosing(true)}
-              hitSlop={8}
-              style={{ alignSelf: 'center', paddingVertical: 2 }}
-            >
-              <Text style={[type.label, { color: colors.accentInk }]}>
-                Treinar outra ficha hoje
-              </Text>
-            </Pressable>
-          ) : null}
+          <View style={{ gap: 10 }}>
+            <Button
+              label={activeForNext ? 'Continuar treino' : 'Começar treino'}
+              icon="play"
+              onPress={() => train(next.plan.id)}
+            />
+            {w.plans.length > 1 ? (
+              <Button
+                label="Escolher outro treino"
+                icon="copy"
+                variant="secondary"
+                onPress={() => setChoosing(true)}
+              />
+            ) : null}
+          </View>
         </Card>
       ) : null}
 
@@ -333,9 +318,38 @@ export default function Home() {
         />
       ) : null}
 
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        <Card style={{ flex: 1, gap: 14, padding: 18 }}>
-          <Text style={[type.small, { color: colors.inkSecondary }]}>
+      {next ? (
+        <SideScroll>
+          {planSetsByGroup(next.plan).map(({ group, sets }) => (
+            <View
+              key={group}
+              accessible
+              accessibilityLabel={`${GROUP_LABEL[group]}: ${sets} séries`}
+              style={{
+                minWidth: 126,
+                backgroundColor: colors.surface,
+                borderRadius: 24,
+                padding: 14,
+                gap: 10,
+              }}
+            >
+              <MuscleThumb group={group} width={98} outline={colors.surface} />
+              <View>
+                <Text style={[type.itemTitle, { color: colors.ink }]}>
+                  {GROUP_LABEL[group]}
+                </Text>
+                <Text style={[type.caption, { color: colors.inkSecondary }]}>
+                  {sets} séries
+                </Text>
+              </View>
+            </View>
+          ))}
+        </SideScroll>
+      ) : null}
+
+      <Card style={{ flexDirection: 'row', gap: 18 }}>
+        <View style={{ flex: 1, gap: 12, justifyContent: 'space-between' }}>
+          <Text style={[type.overline, { color: colors.inkSecondary }]}>
             Peso corporal
           </Text>
           <BigNumber
@@ -346,40 +360,60 @@ export default function Home() {
             }
             unit="kg"
           />
-          <Text style={[type.caption, { color: colors.inkSecondary }]}>
-            {view.delta !== null ? (
-              <>
-                <Text
-                  style={{ fontFamily: fonts.bold, color: colors.accentInk }}
-                >
-                  {view.delta > 0 ? '+' : '−'}
-                  {Math.abs(view.delta).toFixed(1).replace('.', ',')} kg
-                </Text>{' '}
-                no período
-              </>
-            ) : (
-              'Registre no Perfil'
-            )}
-          </Text>
-        </Card>
-        <Card style={{ flex: 1, gap: 14, padding: 18 }}>
-          <Text style={[type.small, { color: colors.inkSecondary }]}>
-            Volume · 7 dias
-          </Text>
-          <BigNumber value={view.volume.value} unit={view.volume.unit} />
-          <Text style={[type.caption, { color: colors.inkSecondary }]}>
-            {view.sets7} séries em {view.sessions7}{' '}
-            {view.sessions7 === 1 ? 'treino' : 'treinos'}
-          </Text>
-        </Card>
-      </View>
+          {view.delta !== null ? (
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+            >
+              {view.delta !== 0 ? (
+                <Icon
+                  name={view.delta < 0 ? 'arrowDown' : 'arrowUp'}
+                  size={15}
+                  color={colors.weight}
+                  strokeWidth={2.6}
+                />
+              ) : null}
+              <Text style={[type.label, { color: colors.weight }]}>
+                {Math.abs(view.delta).toFixed(1).replace('.', ',')} kg{' '}
+                <Text style={{ color: colors.inkSecondary }}>no período</Text>
+              </Text>
+            </View>
+          ) : (
+            <Text style={[type.small, { color: colors.inkSecondary }]}>
+              Registre no Perfil
+            </Text>
+          )}
+        </View>
+        {view.lastWeights.length > 1 ? (
+          <View
+            style={{
+              width: 140,
+              paddingLeft: 18,
+              borderLeftWidth: 1,
+              borderLeftColor: colors.divider,
+              justifyContent: 'flex-end',
+            }}
+          >
+            <PillBars
+              values={view.lastWeights.map((kg) => kg - weightFloor)}
+              highlight={view.lastWeights.length - 1}
+              color={colors.weight}
+            />
+          </View>
+        ) : null}
+      </Card>
 
-      <Card style={{ borderRadius: radii.hero, gap: space.lg }}>
+      <Card style={{ gap: 18 }}>
         <SectionHeader
           title="Frequência"
           hint={`${view.sessions14} ${view.sessions14 === 1 ? 'treino' : 'treinos'} em 2 semanas`}
         />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            maxWidth: 340,
+          }}
+        >
           {view.months.map((m) => (
             <MonthDots
               key={`${m.year}-${m.month}`}
@@ -390,67 +424,59 @@ export default function Home() {
             />
           ))}
         </View>
-        <View style={{ flexDirection: 'row', gap: space.lg }}>
-          <Legend color={colors.accent} label="Treinou" />
-          <Legend color={colors.ink} label="Hoje" />
-        </View>
       </Card>
 
       {w.plans.length > 1 ? (
-        <View style={{ gap: space.md }}>
+        <View style={{ gap: 14, marginTop: space.sm }}>
           <SectionHeader
             title="Suas fichas"
             action="Ver todas"
             onAction={() => router.push('/fichas')}
           />
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}
-          >
-            {w.plans
-              .filter((p) => p.id !== next?.plan.id)
-              .slice(0, 4)
-              .map((p) => (
-                <Pressable
-                  key={p.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Ficha ${p.letter}: ${p.title}`}
-                  onPress={() => router.push(`/ficha/${p.id}`)}
-                  style={({ pressed }) => ({
-                    width: '48%',
-                    flexGrow: 1,
-                    backgroundColor: colors.surface,
-                    borderRadius: radii.card,
-                    borderWidth: 1,
-                    borderColor: colors.surfaceBorder,
-                    padding: space.lg,
-                    gap: space.md,
-                    opacity: pressed ? 0.8 : 1,
-                  })}
-                >
-                  <LetterBadge letter={p.letter} size={40} outlined />
-                  <View>
-                    <Text style={[type.itemTitle, { color: colors.ink }]}>
-                      {p.title}
-                    </Text>
-                    <Text
-                      style={[
-                        type.caption,
-                        { color: colors.inkSecondary, marginTop: 2 },
-                      ]}
-                    >
-                      {p.exercises.length} exercícios
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-          </View>
+          <SideScroll>
+            {w.plans.map((p) => (
+              <Pressable
+                key={p.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Ficha ${p.letter}: ${p.title}`}
+                onPress={() => router.push(`/ficha/${p.id}`)}
+                style={({ pressed }) => ({
+                  width: 150,
+                  minHeight: 142,
+                  justifyContent: 'space-between',
+                  gap: space.lg,
+                  backgroundColor: colors.surface,
+                  borderRadius: radii.row,
+                  padding: space.lg,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <LetterBadge
+                  letter={p.letter}
+                  size={42}
+                  highlighted={p.id === next?.plan.id}
+                />
+                <View style={{ gap: 2 }}>
+                  <Text
+                    numberOfLines={2}
+                    style={[type.itemTitle, { color: colors.ink }]}
+                  >
+                    {p.title}
+                  </Text>
+                  <Text style={[type.caption, { color: colors.inkSecondary }]}>
+                    {p.exercises.length} exercícios
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </SideScroll>
         </View>
       ) : null}
 
       <Sheet
         visible={choosing}
         onClose={() => setChoosing(false)}
-        title="Qual ficha hoje?"
+        title="Qual treino hoje?"
       >
         {w.plans.map((p) => {
           const running = w.active?.planId === p.id;
@@ -463,19 +489,25 @@ export default function Home() {
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: space.md,
-                padding: space.md,
+                gap: 14,
+                padding: 14,
                 borderRadius: radii.row,
+                borderWidth: 1,
+                borderColor:
+                  p.id === next?.plan.id ? colors.accent : colors.surface,
                 backgroundColor: colors.surface,
                 opacity: pressed ? 0.8 : 1,
               })}
             >
-              <LetterBadge letter={p.letter} size={44} />
+              <LetterBadge
+                letter={p.letter}
+                highlighted={p.id === next?.plan.id}
+              />
               <View style={{ flex: 1 }}>
-                <Text style={[type.itemTitle, { color: colors.ink }]}>
+                <Text style={[type.bodyStrong, { color: colors.ink }]}>
                   {p.title}
                 </Text>
-                <Text style={[type.caption, { color: colors.inkSecondary }]}>
+                <Text style={[type.small, { color: colors.inkSecondary }]}>
                   {running
                     ? 'Em andamento'
                     : [
@@ -486,11 +518,37 @@ export default function Home() {
                         .join(' · ')}
                 </Text>
               </View>
-              <Icon name="play" size={18} color={colors.accentInk} />
+              <Icon name="play" size={18} color={colors.inkSecondary} />
             </Pressable>
           );
         })}
       </Sheet>
     </Screen>
+  );
+}
+
+/** Icon, label and number in the card of the next workout. */
+function PlanFact({
+  icon,
+  color,
+  label,
+  value,
+}: {
+  icon: IconName;
+  color: string;
+  label: string;
+  value: number;
+}) {
+  const colors = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Icon name={icon} size={22} color={color} />
+      <View>
+        <Text style={[type.small, { color: colors.inkSecondary }]}>
+          {label}
+        </Text>
+        <Text style={[type.section, { color: colors.ink }]}>{value}</Text>
+      </View>
+    </View>
   );
 }

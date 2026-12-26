@@ -1,5 +1,5 @@
 // Draws the app icons as PNGs, with no dependencies: an "H" that is also a
-// dumbbell (lime plates for the legs, the bar as the crossbar) with lavender
+// dumbbell (orange plates for the legs, the bar as the crossbar) with lavender
 // collars on the outside, on a dark background.
 // Run: node scripts/make-icons.mjs
 import { Buffer } from 'node:buffer';
@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 const BG = [0x17, 0x18, 0x1b];
-const LIME = [0xd4, 0xf5, 0x4a];
+const ORANGE = [0xff, 0x8a, 0x1f];
 const LAVENDER = [0xdc, 0xd6, 0xfb];
 const WHITE = [0xff, 0xff, 0xff];
 const CLEAR = 'clear';
@@ -86,7 +86,7 @@ const COLLARS = [
   [82, 36, 6, 28, 3],
 ];
 
-/** The mark's layers: lime "H" (plates and bar) and lavender collars. */
+/** The mark's layers: orange "H" (plates and bar) and lavender collars. */
 function mark({ h, collar }) {
   return [
     ...COLLARS.map((c) => ({ shape: rect(...c), color: collar })),
@@ -146,7 +146,11 @@ function render(
 }
 
 const background = (shape) => ({ shape, color: BG, background: true });
-const colors = { h: LIME, collar: LAVENDER };
+// The mark takes about two thirds of the square's width, with room around it.
+const MARK_SCALE = 0.88;
+// Android shows only the middle 72 of the 108 units of an adaptive icon.
+const ADAPTIVE_SCALE = MARK_SCALE * (72 / 108);
+const colors = { h: ORANGE, collar: LAVENDER };
 
 const dir = new URL('../assets/icon/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -156,17 +160,25 @@ const write = (name, data) => {
 };
 
 // iOS / legacy icon: full square, the system rounds the corners.
-write('icon.png', render(1024, [background(full), ...mark(colors)]));
+write(
+  'icon.png',
+  render(1024, [background(full), ...mark(colors)], { scale: MARK_SCALE }),
+);
 // Splash: the icon as a rounded square on the dark splash background.
 write(
   'splash-icon.png',
-  render(512, [background(rect(0, 0, 100, 100, 22)), ...mark(colors)]),
+  render(512, [background(rect(0, 0, 100, 100, 22)), ...mark(colors)], {
+    scale: MARK_SCALE,
+  }),
 );
 // Android adaptive icon: the background colour comes from app.json and the
-// launcher may crop it to a circle, so the art shrinks into the safe zone.
-write('adaptive-foreground.png', render(1024, mark(colors), { scale: 0.8 }));
+// launcher may crop it to a circle, so the art stays in the safe zone.
+write(
+  'adaptive-foreground.png',
+  render(1024, mark(colors), { scale: ADAPTIVE_SCALE }),
+);
 // Themed (monochrome) icon: the whole mark in one colour.
 write(
   'adaptive-monochrome.png',
-  render(1024, mark({ h: WHITE, collar: WHITE }), { scale: 0.8 }),
+  render(1024, mark({ h: WHITE, collar: WHITE }), { scale: ADAPTIVE_SCALE }),
 );

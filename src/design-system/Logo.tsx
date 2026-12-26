@@ -1,10 +1,10 @@
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { G, Rect } from 'react-native-svg';
 
 // The Halter mark, the same drawing as the app icon (scripts/make-icons.mjs):
-// an "H" that is also a dumbbell, lime plates and bar with lavender collars.
+// an "H" that is also a dumbbell, orange plates and bar with lavender collars.
 
 const BG = '#17181B';
-const LIME = '#D4F54A';
+const ORANGE = '#FF8A1F';
 const LAVENDER = '#DCD6FB';
 
 // x, y, width, height, radius of each piece.
@@ -27,21 +27,31 @@ export function Logo({ size = 64 }: { size?: number }) {
       accessibilityRole="image"
       accessibilityLabel="Halter"
     >
-      <Rect width={100} height={100} rx={22} fill={BG} />
-      {COLLARS.map(([x, y, w, h, r]) => (
-        <Rect key={x} x={x} y={y} width={w} height={h} rx={r} fill={LAVENDER} />
-      ))}
-      {H.map(([x, y, w, h, r]) => (
-        <Rect
-          key={`${x}-${y}`}
-          x={x}
-          y={y}
-          width={w}
-          height={h}
-          rx={r}
-          fill={LIME}
-        />
-      ))}
+      <Rect width={100} height={100} rx={26} fill={BG} />
+      <G transform="translate(6 6) scale(0.88)">
+        {COLLARS.map(([x, y, w, h, r]) => (
+          <Rect
+            key={x}
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            rx={r}
+            fill={LAVENDER}
+          />
+        ))}
+        {H.map(([x, y, w, h, r]) => (
+          <Rect
+            key={`${x}-${y}`}
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            rx={r}
+            fill={ORANGE}
+          />
+        ))}
+      </G>
     </Svg>
   );
 }

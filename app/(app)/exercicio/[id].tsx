@@ -1,21 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BigNumber,
   Button,
   Card,
   EmptyState,
+  Fade,
+  IconButton,
   KneeTag,
   LetterBadge,
   Screen,
   ScreenHeader,
   SectionHeader,
   Sheet,
+  Tag,
 } from '../../../src/design-system/components';
 import { ExerciseImage } from '../../../src/design-system/ExerciseImage';
 import { useColors } from '../../../src/design-system/theme';
-import { fonts, radii, space, type } from '../../../src/design-system/tokens';
+import { radii, space, type } from '../../../src/design-system/tokens';
 import { dayMonth, shortDate } from '../../../src/shared/dates';
 import {
   exerciseById,
@@ -32,6 +36,7 @@ import { useWorkouts } from '../../../src/features/workouts/WorkoutProvider';
 
 export default function ExerciseDetail() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const w = useWorkouts();
   const { id } = useLocalSearchParams<{ id: string }>();
   const exercise = exerciseById(id);
@@ -123,15 +128,15 @@ export default function ExerciseDetail() {
       style={{
         flex: 1,
         backgroundColor: colors.surface,
-        borderRadius: 20,
+        borderRadius: 24,
         padding: 14,
-        gap: 6,
+        gap: 8,
       }}
     >
       <Text style={[type.caption, { color: colors.inkSecondary }]}>
         {label}
       </Text>
-      <BigNumber value={value} unit={unit} size={24} />
+      <BigNumber value={value} unit={unit} size={26} />
       <Text
         style={[type.caption, { color: colors.inkSecondary, fontSize: 11 }]}
       >
@@ -143,6 +148,7 @@ export default function ExerciseDetail() {
   return (
     <Screen
       withTabBar={false}
+      contentStyle={{ paddingTop: 0 }}
       footer={
         <Button
           label="Adicionar a uma ficha"
@@ -153,19 +159,32 @@ export default function ExerciseDetail() {
         />
       }
     >
-      <ScreenHeader title="" onBack={() => router.back()} />
-
-      <View>
+      <View style={{ marginHorizontal: -space.xl }}>
         <ExerciseImage
           exercise={exercise}
-          height={260}
-          radius={radii.hero}
+          height={360}
+          radius={0}
           frame={frame}
         />
+        <Fade color={colors.canvas} from={0.62} />
         <View
           style={{
             position: 'absolute',
-            bottom: 14,
+            top: insets.top + space.md,
+            left: space.xl,
+          }}
+        >
+          <IconButton
+            icon="back"
+            label="Voltar"
+            tone="canvas"
+            onPress={() => router.back()}
+          />
+        </View>
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 34,
             left: 0,
             right: 0,
             flexDirection: 'row',
@@ -186,8 +205,7 @@ export default function ExerciseDetail() {
                 height: 8,
                 width: frame === f ? 24 : 8,
                 borderRadius: 4,
-                backgroundColor:
-                  frame === f ? colors.accent : 'rgba(17,18,20,0.35)',
+                backgroundColor: frame === f ? colors.accent : colors.ink,
               }}
             />
           ))}
@@ -199,63 +217,25 @@ export default function ExerciseDetail() {
           accessibilityRole="header"
           style={[
             type.title,
-            { color: colors.ink, fontSize: 30, lineHeight: 35 },
+            { color: colors.ink, fontSize: 32, lineHeight: 37 },
           ]}
         >
           {exercise.name}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <View
-            style={{
-              height: 30,
-              paddingHorizontal: 12,
-              borderRadius: 15,
-              backgroundColor: colors.accent,
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={[type.captionStrong, { color: colors.onAccent }]}>
-              {muscleLabel(exercise)}
-            </Text>
-          </View>
-          {exercise.sub ? (
-            <View
-              style={{
-                height: 30,
-                paddingHorizontal: 12,
-                borderRadius: 15,
-                borderWidth: 1,
-                borderColor: colors.muscleOff,
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={[type.captionStrong, { color: colors.ink }]}>
-                {GROUP_LABEL[exercise.group]}
-              </Text>
-            </View>
-          ) : null}
-          <View
-            style={{
-              height: 30,
-              paddingHorizontal: 12,
-              borderRadius: 15,
-              backgroundColor: colors.surface,
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={[type.captionStrong, { color: colors.ink }]}>
-              {exercise.equipment}
-            </Text>
-          </View>
-          <KneeTag
-            impact={exercise.knee}
-            style={{
-              height: 30,
-              borderRadius: 15,
-              paddingHorizontal: 12,
-              alignSelf: 'auto',
-            }}
+          <Tag
+            label={muscleLabel(exercise)}
+            color={colors.onAccent}
+            background={colors.accent}
           />
+          {exercise.sub ? (
+            <Tag
+              label={GROUP_LABEL[exercise.group]}
+              background={colors.surface}
+            />
+          ) : null}
+          <Tag label={exercise.equipment} background={colors.surface} />
+          <KneeTag impact={exercise.knee} background={colors.surface} />
         </View>
       </View>
 
@@ -284,35 +264,13 @@ export default function ExerciseDetail() {
         )}
       </View>
 
-      <Card style={{ gap: space.md, padding: 18 }}>
+      <Card style={{ gap: 18 }}>
         <SectionHeader title="Como fazer" />
         {exercise.steps.map((step, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 12,
-                backgroundColor: colors.surfaceMuted,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: fonts.bold,
-                  fontSize: 12,
-                  color: colors.accentInk,
-                }}
-              >
-                {i + 1}
-              </Text>
-            </View>
+          <View key={i} style={{ flexDirection: 'row', gap: 14 }}>
+            <LetterBadge letter={String(i + 1)} size={32} />
             <Text
-              style={[
-                type.body,
-                { color: colors.ink, flex: 1, fontSize: 14, lineHeight: 20 },
-              ]}
+              style={[type.body, { color: colors.ink, flex: 1, paddingTop: 5 }]}
             >
               {step}
             </Text>
@@ -320,7 +278,7 @@ export default function ExerciseDetail() {
         ))}
       </Card>
 
-      <View style={{ gap: 10 }}>
+      <Card style={{ gap: space.lg }}>
         <SectionHeader title="Histórico" />
         {history.length === 0 ? (
           <Text style={[type.small, { color: colors.inkSecondary }]}>
@@ -328,14 +286,7 @@ export default function ExerciseDetail() {
             exercício.
           </Text>
         ) : (
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: radii.row,
-              paddingHorizontal: 16,
-              paddingVertical: 4,
-            }}
-          >
+          <View style={{ gap: space.lg }}>
             {history.slice(0, 12).map((h, i) => {
               const top = topSet(h.sets);
               const plan = h.session!.planId
@@ -348,10 +299,6 @@ export default function ExerciseDetail() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    paddingVertical: 14,
-                    borderBottomWidth:
-                      i < Math.min(history.length, 12) - 1 ? 1 : 0,
-                    borderBottomColor: colors.divider,
                   }}
                 >
                   <View>
@@ -369,21 +316,24 @@ export default function ExerciseDetail() {
                       </Text>
                     ) : null}
                   </View>
-                  <Text
-                    style={[
-                      type.label,
-                      { color: i === 0 ? colors.accentInk : colors.ink },
-                    ]}
-                  >
-                    {h.sets.length} × {top?.reps} ·{' '}
-                    {top ? formatKg(top.weightKg) : ''}
+                  <Text style={[type.label, { color: colors.inkSecondary }]}>
+                    {h.sets.length} × {top?.reps}
+                    {'   '}
+                    <Text
+                      style={[
+                        type.section,
+                        { color: i === 0 ? colors.accentInk : colors.ink },
+                      ]}
+                    >
+                      {top ? formatKg(top.weightKg) : ''}
+                    </Text>
                   </Text>
                 </View>
               );
             })}
           </View>
         )}
-      </View>
+      </Card>
 
       <Sheet
         visible={choosing}
@@ -409,11 +359,7 @@ export default function ExerciseDetail() {
                 opacity: has ? 0.5 : pressed ? 0.8 : 1,
               })}
             >
-              <LetterBadge
-                letter={p.letter}
-                size={44}
-                highlighted={adding === p.id}
-              />
+              <LetterBadge letter={p.letter} highlighted={adding === p.id} />
               <View style={{ flex: 1 }}>
                 <Text style={[type.itemTitle, { color: colors.ink }]}>
                   {p.title}

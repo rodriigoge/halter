@@ -1,12 +1,12 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { MuscleGroup } from '../features/exercises/catalog';
 import { useColors } from './theme';
-import { space, type } from './tokens';
+import { space } from './tokens';
 
 // Front and back figures drawn for Halter (layout v1): each muscle is its
 // own shape, separated by thin lines in the canvas color. Selected groups
-// light up in lime. Only the left half is drawn; the right is its mirror.
+// light up in orange. Only the left half is drawn; the right is its mirror.
 
 type Part = { d: string; group: MuscleGroup | null };
 
@@ -111,24 +111,27 @@ const BACK: Part[] = [
   },
 ];
 
+/** One body figure; `viewBox` crops it to a region. */
 function Figure({
   parts,
   selected,
-  highlight,
   onToggle,
   width,
+  viewBox = '20 8 160 405',
+  outline,
 }: {
   parts: Part[];
   selected: ReadonlySet<MuscleGroup>;
-  highlight?: ReadonlySet<MuscleGroup>;
   onToggle?: (group: MuscleGroup) => void;
   width: number;
+  viewBox?: string;
+  /** Gap between the muscles: the colour behind the figure. */
+  outline?: string;
 }) {
   const colors = useColors();
   const fill = (group: MuscleGroup | null) => {
     if (!group) return colors.muscleOff;
     if (selected.has(group)) return colors.accent;
-    if (highlight?.has(group)) return 'rgba(212,245,74,0.45)';
     return colors.muscleOff;
   };
   const half = (
@@ -138,7 +141,7 @@ function Figure({
           key={i}
           d={p.d}
           fill={fill(p.group)}
-          stroke={colors.canvas}
+          stroke={outline ?? colors.canvas}
           strokeWidth={1.6}
           strokeLinejoin="round"
           onPress={
@@ -153,11 +156,12 @@ function Figure({
       <Ellipse cx={78} cy={406} rx={11} ry={8} fill={colors.bodySkin} />
     </>
   );
+  const [, , boxWidth, boxHeight] = viewBox.split(' ').map(Number);
   return (
     <Svg
       width={width}
-      height={(width * 405) / 160}
-      viewBox="20 8 160 405"
+      height={(width * boxHeight) / boxWidth}
+      viewBox={viewBox}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -173,59 +177,68 @@ function Figure({
   );
 }
 
+/** Where each muscle group shows best: the figure and the crop. */
+const CROPS: Record<MuscleGroup, { parts: Part[]; viewBox: string }> = {
+  peito: { parts: FRONT, viewBox: '38 58 124 84' },
+  ombros: { parts: FRONT, viewBox: '38 58 124 84' },
+  biceps: { parts: FRONT, viewBox: '30 74 140 95' },
+  abdomen: { parts: FRONT, viewBox: '34 104 132 90' },
+  costas: { parts: BACK, viewBox: '38 58 124 84' },
+  triceps: { parts: BACK, viewBox: '30 74 140 95' },
+  pernas: { parts: FRONT, viewBox: '38 186 124 84' },
+};
+
+/** Small picture of one muscle group, highlighted on the body. */
+export function MuscleThumb({
+  group,
+  width,
+  outline,
+}: {
+  group: MuscleGroup;
+  width: number;
+  outline?: string;
+}) {
+  const crop = CROPS[group];
+  return (
+    <Figure
+      parts={crop.parts}
+      viewBox={crop.viewBox}
+      selected={new Set([group])}
+      width={width}
+      outline={outline}
+    />
+  );
+}
+
 /**
- * Front and back figures. `selected` groups are lime; `highlight` groups
- * (secondary muscles) are a lighter lime. Tapping a muscle calls onToggle.
+ * Front and back figures with the `selected` groups in orange. Tapping a
+ * muscle calls onToggle.
  */
 export function BodyMap({
   selected,
-  highlight,
   onToggle,
-  width = 164,
-  showLabels = true,
+  width = 140,
+  gap = space.xl,
+  outline,
 }: {
   selected: ReadonlySet<MuscleGroup>;
-  highlight?: ReadonlySet<MuscleGroup>;
   onToggle?: (group: MuscleGroup) => void;
   width?: number;
-  showLabels?: boolean;
+  gap?: number;
+  outline?: string;
 }) {
-  const colors = useColors();
-  const label = (text: string) =>
-    showLabels ? (
-      <Text
-        style={[
-          type.overline,
-          { color: colors.inkSecondary, textAlign: 'center' },
-        ]}
-      >
-        {text}
-      </Text>
-    ) : null;
   return (
-    <View
-      style={{ flexDirection: 'row', justifyContent: 'center', gap: space.xs }}
-    >
-      <View style={{ alignItems: 'center', gap: space.sm }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'center', gap }}>
+      {[FRONT, BACK].map((parts, i) => (
         <Figure
-          parts={FRONT}
+          key={i}
+          parts={parts}
           selected={selected}
-          highlight={highlight}
           onToggle={onToggle}
           width={width}
+          outline={outline}
         />
-        {label('Frente')}
-      </View>
-      <View style={{ alignItems: 'center', gap: space.sm }}>
-        <Figure
-          parts={BACK}
-          selected={selected}
-          highlight={highlight}
-          onToggle={onToggle}
-          width={width}
-        />
-        {label('Costas')}
-      </View>
+      ))}
     </View>
   );
 }

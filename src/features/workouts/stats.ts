@@ -95,11 +95,6 @@ export function setsOf(sets: SetLog[], sessions: Session[]): SetLog[] {
   return sets.filter((s) => ids.has(s.sessionId));
 }
 
-/** Sum of reps × kg. */
-export function volumeKg(sets: SetLog[]): number {
-  return sets.reduce((sum, s) => sum + s.reps * s.weightKg, 0);
-}
-
 /** Number of sets per muscle group, every group present (0 when none). */
 export function setsByGroup(sets: SetLog[]): Record<MuscleGroup, number> {
   const out = Object.fromEntries(GROUPS.map((g) => [g.id, 0])) as Record<
@@ -123,16 +118,20 @@ export function planGroups(plan: Plan): MuscleGroup[] {
   return GROUPS.map((g) => g.id).filter((g) => present.has(g));
 }
 
-export function planSetCount(plan: Plan): number {
-  return plan.exercises.reduce((sum, pe) => sum + pe.sets, 0);
+/** Sets of a plan per muscle group, only the groups it works. */
+export function planSetsByGroup(
+  plan: Plan,
+): { group: MuscleGroup; sets: number }[] {
+  return planGroups(plan).map((group) => ({
+    group,
+    sets: plan.exercises
+      .filter((pe) => exerciseById(pe.exerciseId)?.group === group)
+      .reduce((sum, pe) => sum + pe.sets, 0),
+  }));
 }
 
-/** Exercises of the plan whose knee impact is high. */
-export function highKneeExercises(plan: Plan): string[] {
-  return plan.exercises
-    .map((pe) => exerciseById(pe.exerciseId))
-    .filter((e) => e?.knee === 'alto')
-    .map((e) => e!.name);
+export function planSetCount(plan: Plan): number {
+  return plan.exercises.reduce((sum, pe) => sum + pe.sets, 0);
 }
 
 export type NextPlan = { plan: Plan; date: string };
@@ -188,11 +187,4 @@ export function formatKg(kg: number, unit = true): string {
     ? String(kg)
     : kg.toFixed(1).replace('.', ',');
   return unit ? `${text} kg` : text;
-}
-
-/** "34,1 t" for volumes from a ton up, else "850 kg". */
-export function formatVolume(kg: number): { value: string; unit: string } {
-  if (kg >= 1000)
-    return { value: (kg / 1000).toFixed(1).replace('.', ','), unit: 't' };
-  return { value: String(Math.round(kg)), unit: 'kg' };
 }

@@ -1,10 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Chip, KneeTag } from '../../design-system/components';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import {
+  Chip,
+  IconButton,
+  KneeTag,
+  SideScroll,
+  ToggleMark,
+} from '../../design-system/components';
 import { ExerciseImage } from '../../design-system/ExerciseImage';
 import { Icon } from '../../design-system/Icon';
 import { useColors } from '../../design-system/theme';
-import { fonts, radii, space, touch, type } from '../../design-system/tokens';
+import { fonts, radii, space, type } from '../../design-system/tokens';
 import {
   GROUPS,
   muscleLabel,
@@ -45,49 +51,36 @@ export function ExerciseRow({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: space.md,
+          gap: 14,
           flex: 1,
         }}
       >
         <ExerciseImage
           exercise={exercise}
-          size={76}
+          size={88}
+          radius={20}
           animate={false}
           frame={0}
         />
-        <View style={{ flex: 1, gap: 6 }}>
-          <Text style={[type.itemTitle, { color: colors.ink }]}>
+        <View style={{ flex: 1, gap: 5 }}>
+          <Text style={[type.itemTitle, { color: colors.ink, fontSize: 16 }]}>
             {exercise.name}
           </Text>
-          <Text style={[type.caption, { color: colors.inkSecondary }]}>
+          <Text style={[type.small, { color: colors.inkSecondary }]}>
             {muscleLabel(exercise)} · {exercise.equipment}
           </Text>
           <KneeTag impact={exercise.knee} />
         </View>
       </Pressable>
       {onToggle ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${added ? 'Remover' : 'Adicionar'} ${exercise.name}`}
-          accessibilityState={{ selected: added }}
+        <IconButton
+          icon={added ? 'check' : 'plus'}
+          label={`${added ? 'Remover' : 'Adicionar'} ${exercise.name}`}
+          tone={added ? 'accent' : 'muted'}
           onPress={onToggle}
-          style={({ pressed }) => ({
-            width: touch,
-            height: touch,
-            borderRadius: touch / 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: added ? colors.accent : colors.surfaceMuted,
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <Icon
-            name={added ? 'check' : 'plus'}
-            size={18}
-            color={added ? colors.onAccent : colors.ink}
-            strokeWidth={2.6}
-          />
-        </Pressable>
+        />
+      ) : onOpen ? (
+        <Icon name="chevronRight" size={18} color={colors.inkSecondary} />
       ) : null}
     </View>
   );
@@ -127,15 +120,13 @@ export function LibraryFilters({
     <View style={{ gap: space.md }}>
       <View
         style={{
-          height: 52,
-          borderRadius: 26,
+          height: 56,
+          borderRadius: 28,
           backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.surfaceBorder,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 10,
-          paddingHorizontal: 18,
+          gap: 12,
+          paddingHorizontal: 20,
         }}
       >
         <Icon name="search" size={20} color={colors.inkSecondary} />
@@ -155,11 +146,7 @@ export function LibraryFilters({
           }}
         />
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.sm }}
-      >
+      <SideScroll>
         <Chip
           label="Todos"
           selected={group === null}
@@ -173,50 +160,26 @@ export function LibraryFilters({
             onPress={() => setGroup(group === g.id ? null : g.id)}
           />
         ))}
-      </ScrollView>
+      </SideScroll>
       <Pressable
         accessibilityRole="switch"
         accessibilityState={{ checked: hideHighKnee }}
         onPress={() => setHideHighKnee(!hideHighKnee)}
         style={{
-          height: 52,
-          borderRadius: 18,
-          borderWidth: 1,
-          borderColor: colors.surfaceBorder,
+          minHeight: 58,
+          borderRadius: radii.row,
           backgroundColor: colors.surface,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 10,
-          paddingHorizontal: 14,
+          gap: 12,
+          paddingHorizontal: 18,
         }}
       >
-        <Icon
-          name="shield"
-          size={20}
-          color={hideHighKnee ? colors.accentInk : colors.inkSecondary}
-        />
+        <Icon name="shield" size={20} color={colors.weight} />
         <Text style={[type.label, { color: colors.ink, flex: 1 }]}>
           Esconder alto impacto no joelho
         </Text>
-        <View
-          style={{
-            width: 44,
-            height: 26,
-            borderRadius: 13,
-            padding: 3,
-            backgroundColor: hideHighKnee ? colors.accent : colors.muscleOff,
-            alignItems: hideHighKnee ? 'flex-end' : 'flex-start',
-          }}
-        >
-          <View
-            style={{
-              width: 20,
-              height: 20,
-              borderRadius: 10,
-              backgroundColor: hideHighKnee ? colors.onAccent : '#F4F4F1',
-            }}
-          />
-        </View>
+        <ToggleMark on={hideHighKnee} />
       </Pressable>
     </View>
   );

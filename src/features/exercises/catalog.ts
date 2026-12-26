@@ -45,19 +45,8 @@ export const LEG_LABEL: Record<LegPart, string> = {
   panturrilha: 'Panturrilha',
 };
 
-/** One pastel per group, the same in both themes. */
-export const GROUP_COLOR: Record<MuscleGroup, string> = {
-  peito: '#F9B26B',
-  costas: '#8EC9F0',
-  ombros: '#B9A8F5',
-  biceps: '#F29BC4',
-  triceps: '#F5DC7A',
-  abdomen: '#C9C6BE',
-  pernas: '#8ED9B8',
-};
-
 export const KNEE_COLOR: Record<KneeImpact, string> = {
-  baixo: '#8FE3B0',
+  baixo: '#8EC9F0',
   médio: '#F5C451',
   alto: '#F2836B',
 };

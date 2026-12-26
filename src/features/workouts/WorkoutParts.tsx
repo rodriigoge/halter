@@ -1,72 +1,156 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
-import { Card, KneeTag, SectionHeader } from '../../design-system/components';
+import { KneeTag, LetterBadge } from '../../design-system/components';
 import { ExerciseImage } from '../../design-system/ExerciseImage';
 import { Icon } from '../../design-system/Icon';
 import { useColors } from '../../design-system/theme';
-import { fonts, radii, type } from '../../design-system/tokens';
+import { fonts, radii, space, type } from '../../design-system/tokens';
 import { dayMonth } from '../../shared/dates';
 import { exerciseById, muscleLabel } from '../exercises/catalog';
 import { formatKg, lastPerformance, targetLabel } from './stats';
 import type { DraftSet, WorkoutData } from './types';
 
-// Pieces of the workout screen: one exercise with its sets, and the
-// "how did it feel" pickers (RIR and knee pain).
-
-const RIR = [0, 1, 2, 3, 4];
-const PAIN = Array.from({ length: 11 }, (_, i) => i);
+// Pieces of the workout screen: the number fields and one exercise with its
+// sets.
 
 /** "32,5" ⇄ 32.5; empty or invalid text keeps the previous number. */
 const parseNumber = (text: string, fallback: number) => {
   const n = Number(text.replace(',', '.'));
   return text.trim() === '' || Number.isNaN(n) ? fallback : n;
 };
-export const showNumber = (n: number) => String(n).replace('.', ',');
+const showNumber = (n: number) => String(n).replace('.', ',');
 
-export function NumberCell({
-  value,
-  onChange,
-  label,
-  decimal,
-  done = false,
-}: {
+function useNumberInput(value: number, onChange: (value: number) => void) {
+  const [text, setText] = useState(showNumber(value));
+  const [focused, setFocused] = useState(false);
+  return {
+    value: focused ? text : showNumber(value),
+    onFocus: () => {
+      setText(showNumber(value));
+      setFocused(true);
+    },
+    onBlur: () => setFocused(false),
+    onChangeText: (t: string) => {
+      setText(t);
+      onChange(Math.max(0, parseNumber(t, value)));
+    },
+  };
+}
+
+type NumberFieldProps = {
   value: number;
   onChange: (value: number) => void;
   label: string;
+  unit?: string;
   decimal?: boolean;
-  done?: boolean;
-}) {
+};
+
+/** Number with its unit in a pill, for the kg and reps of a set. */
+function NumberCell({
+  value,
+  onChange,
+  label,
+  unit,
+  decimal,
+  done,
+}: NumberFieldProps & { done: boolean }) {
   const colors = useColors();
-  const [text, setText] = useState(showNumber(value));
-  const [focused, setFocused] = useState(false);
+  const input = useRef<TextInput>(null);
   return (
-    <TextInput
-      accessibilityLabel={label}
-      value={focused ? text : showNumber(value)}
-      onFocus={() => {
-        setText(showNumber(value));
-        setFocused(true);
-      }}
-      onBlur={() => setFocused(false)}
-      onChangeText={(t) => {
-        setText(t);
-        onChange(Math.max(0, parseNumber(t, value)));
-      }}
-      keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
-      selectTextOnFocus
+    <Pressable
+      accessible={false}
+      onPress={() => input.current?.focus()}
       style={{
         flex: 1,
-        height: 46,
-        borderRadius: radii.field,
+        height: 52,
+        borderRadius: 26,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
         backgroundColor: done ? 'transparent' : colors.surfaceMuted,
-        textAlign: 'center',
-        fontFamily: fonts.display,
-        fontSize: 18,
-        color: colors.ink,
       }}
-    />
+    >
+      <TextInput
+        ref={input}
+        accessibilityLabel={label}
+        {...useNumberInput(value, onChange)}
+        keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
+        selectTextOnFocus
+        style={{
+          // A little room left of centre for loads like 102,5.
+          flex: decimal ? 1.3 : 1,
+          minWidth: 0,
+          height: 52,
+          padding: 0,
+          textAlign: 'right',
+          fontFamily: fonts.display,
+          fontSize: 20,
+          letterSpacing: -0.6,
+          color: colors.ink,
+        }}
+      />
+      <Text style={[type.caption, { flex: 1, color: colors.inkSecondary }]}>
+        {unit}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Labelled number in a tile, two to a row, for the cardio fields. */
+export function NumberTile({
+  value,
+  onChange,
+  label,
+  unit,
+  decimal,
+  color,
+}: NumberFieldProps & { color?: string }) {
+  const colors = useColors();
+  const input = useRef<TextInput>(null);
+  return (
+    <Pressable
+      accessible={false}
+      onPress={() => input.current?.focus()}
+      style={{
+        width: '48%',
+        flexGrow: 1,
+        borderRadius: radii.tile,
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 8,
+        backgroundColor: colors.surfaceMuted,
+      }}
+    >
+      <Text style={[type.caption, { color: colors.inkSecondary }]}>
+        {label}
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <TextInput
+          ref={input}
+          accessibilityLabel={unit ? `${label} em ${unit}` : label}
+          {...useNumberInput(value, onChange)}
+          keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
+          selectTextOnFocus
+          style={{
+            flex: 1,
+            minWidth: 0,
+            height: 40,
+            padding: 0,
+            fontFamily: fonts.display,
+            fontSize: 25,
+            letterSpacing: -1,
+            color: color ?? colors.ink,
+          }}
+        />
+        {unit ? (
+          <Text style={[type.small, { color: colors.inkSecondary }]}>
+            {unit}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -120,79 +204,78 @@ export function ExerciseSets({
     ]);
   };
 
+  const heading = (
+    <View style={{ gap: 7, flex: compact ? 1 : undefined }}>
+      <Text
+        accessibilityRole="header"
+        style={[
+          type.title,
+          {
+            color: colors.ink,
+            fontSize: compact ? 21 : 30,
+            lineHeight: compact ? 26 : 35,
+          },
+        ]}
+      >
+        {exercise?.name ?? exerciseId}
+      </Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          flexWrap: 'wrap',
+        }}
+      >
+        <Text style={[type.label, { color: colors.inkSecondary }]}>
+          {exercise ? `${muscleLabel(exercise)} · ` : ''}Meta{' '}
+          {targetLabel(target.sets, target.repsMin, target.repsMax)}
+        </Text>
+        {exercise ? <KneeTag impact={exercise.knee} /> : null}
+      </View>
+      {note ? (
+        <Text style={[type.small, { color: colors.ink }]}>📝 {note}</Text>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={{ gap: 14 }}>
-      {exercise ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Abre como fazer o exercício"
-          onPress={() => router.push(`/exercicio/${exercise.id}`)}
-        >
-          <ExerciseImage
-            exercise={exercise}
-            height={compact ? 150 : 200}
-            radius={radii.hero}
-          />
-          {badge ? (
-            <View
-              style={{
-                position: 'absolute',
-                top: 10,
-                left: 10,
-                minWidth: 34,
-                height: 34,
-                paddingHorizontal: 8,
-                borderRadius: 17,
-                backgroundColor: colors.accent,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text
+      <View
+        style={
+          compact
+            ? { flexDirection: 'row', alignItems: 'center', gap: 14 }
+            : { gap: 14 }
+        }
+      >
+        {exercise ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Abre como fazer o exercício"
+            onPress={() => router.push(`/exercicio/${exercise.id}`)}
+          >
+            {compact ? (
+              <ExerciseImage exercise={exercise} size={104} radius={26} />
+            ) : (
+              <ExerciseImage exercise={exercise} height={226} radius={30} />
+            )}
+            {badge ? (
+              <View
                 style={{
-                  fontFamily: fonts.display,
-                  fontSize: 15,
-                  color: colors.onAccent,
+                  position: 'absolute',
+                  top: -4,
+                  left: -4,
+                  borderWidth: 4,
+                  borderColor: colors.canvas,
+                  borderRadius: 20,
                 }}
               >
-                {badge}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-      ) : null}
-
-      <View style={{ gap: 6 }}>
-        <Text
-          accessibilityRole="header"
-          style={[
-            type.title,
-            {
-              color: colors.ink,
-              fontSize: compact ? 22 : 26,
-              lineHeight: compact ? 27 : 31,
-            },
-          ]}
-        >
-          {exercise?.name ?? exerciseId}
-        </Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            flexWrap: 'wrap',
-          }}
-        >
-          <Text style={[type.small, { color: colors.inkSecondary }]}>
-            {exercise ? `${muscleLabel(exercise)} · ` : ''}Meta{' '}
-            {targetLabel(target.sets, target.repsMin, target.repsMax)}
-          </Text>
-          {exercise ? <KneeTag impact={exercise.knee} /> : null}
-        </View>
-        {note ? (
-          <Text style={[type.small, { color: colors.ink }]}>📝 {note}</Text>
+                <LetterBadge letter={badge} size={32} highlighted />
+              </View>
+            ) : null}
+          </Pressable>
         ) : null}
+        {heading}
       </View>
 
       <View
@@ -200,46 +283,34 @@ export function ExerciseSets({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
-          backgroundColor: colors.accentSoft,
-          borderRadius: radii.tile,
-          padding: 12,
+          paddingHorizontal: 4,
         }}
       >
-        <Icon name="calendar" size={18} color={colors.accentInk} />
-        <Text style={[type.small, { color: colors.ink, flex: 1 }]}>
-          {last
-            ? `Última vez (${dayMonth(last.date)}): ${last.sets
-                .map((s) => `${s.reps} × ${formatKg(s.weightKg)}`)
-                .join(' · ')}`
-            : 'Primeira vez neste exercício. Comece leve.'}
-        </Text>
+        <Icon name="clock" size={20} color={colors.sets} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.caption, { color: colors.inkSecondary }]}>
+            {last
+              ? `Última vez (${dayMonth(last.date)})`
+              : 'Primeira vez neste exercício'}
+          </Text>
+          <Text style={[type.label, { color: colors.ink }]}>
+            {last
+              ? last.sets
+                  .map((s) => `${s.reps} × ${formatKg(s.weightKg)}`)
+                  .join(' · ')
+              : 'Comece leve.'}
+          </Text>
+        </View>
       </View>
 
-      <Card style={{ padding: 14, gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 2 }}>
-          <Text
-            style={[type.caption, { color: colors.inkSecondary, width: 28 }]}
-          >
-            Série
-          </Text>
-          <Text
-            style={[
-              type.caption,
-              { color: colors.inkSecondary, flex: 1, textAlign: 'center' },
-            ]}
-          >
-            kg
-          </Text>
-          <Text
-            style={[
-              type.caption,
-              { color: colors.inkSecondary, flex: 1, textAlign: 'center' },
-            ]}
-          >
-            Reps
-          </Text>
-          <View style={{ width: 46 }} />
-        </View>
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: 34,
+          padding: 9,
+          gap: 4,
+        }}
+      >
         {sets.map((s, i) => (
           <View
             key={i}
@@ -247,18 +318,17 @@ export function ExerciseSets({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
-              borderRadius: radii.field,
+              borderRadius: 31,
               backgroundColor: s.done ? colors.accentSoft : 'transparent',
-              paddingVertical: 2,
-              paddingHorizontal: 2,
+              padding: 5,
             }}
           >
             <Text
               style={{
                 width: 28,
                 textAlign: 'center',
-                fontFamily: fonts.display,
-                fontSize: 16,
+                fontFamily: fonts.semibold,
+                fontSize: 15,
                 color: colors.inkSecondary,
               }}
             >
@@ -267,6 +337,7 @@ export function ExerciseSets({
             <NumberCell
               label={`Carga da série ${i + 1} em kg`}
               value={s.weightKg}
+              unit="kg"
               decimal
               done={s.done}
               onChange={(weightKg) => patchSet(i, { weightKg })}
@@ -274,6 +345,7 @@ export function ExerciseSets({
             <NumberCell
               label={`Repetições da série ${i + 1}`}
               value={s.reps}
+              unit="reps"
               done={s.done}
               onChange={(reps) => patchSet(i, { reps: Math.round(reps) })}
             />
@@ -294,12 +366,14 @@ export function ExerciseSets({
                 ])
               }
               style={{
-                width: 46,
-                height: 46,
-                borderRadius: 23,
+                width: 52,
+                height: 52,
+                borderRadius: 26,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: s.done ? colors.accent : colors.surfaceMuted,
+                borderWidth: s.done ? 0 : 1.5,
+                borderColor: colors.muscleOff,
+                backgroundColor: s.done ? colors.accent : 'transparent',
               }}
             >
               <Icon
@@ -315,11 +389,7 @@ export function ExerciseSets({
           accessibilityRole="button"
           onPress={addSet}
           style={({ pressed }) => ({
-            height: 44,
-            borderRadius: radii.field,
-            borderWidth: 1.5,
-            borderStyle: 'dashed',
-            borderColor: colors.muscleOff,
+            height: 48,
             alignItems: 'center',
             justifyContent: 'center',
             flexDirection: 'row',
@@ -335,120 +405,17 @@ export function ExerciseSets({
         <Text
           style={[
             type.caption,
-            { color: colors.inkSecondary, textAlign: 'center' },
+            {
+              color: colors.inkSecondary,
+              textAlign: 'center',
+              paddingHorizontal: space.lg,
+              paddingBottom: 10,
+            },
           ]}
         >
           Segure o ✓ para tirar uma série. Use 0 kg para peso do corpo.
         </Text>
-      </Card>
+      </View>
     </View>
-  );
-}
-
-export type Feel = { rir: number | null; kneePain: number | null };
-
-/** RIR and knee pain of an exercise (or of a whole bi-set). */
-export function FeelPickers({
-  feel,
-  onChange,
-}: {
-  feel: Feel;
-  onChange: (patch: Partial<Feel>) => void;
-}) {
-  const colors = useColors();
-  return (
-    <>
-      <View style={{ gap: 10 }}>
-        <SectionHeader title="Quantas reps sobraram? (RIR)" />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {RIR.map((r) => {
-            const on = feel.rir === r;
-            return (
-              <Pressable
-                key={r}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${r}${r === 4 ? ' ou mais' : ''} repetições sobrando`}
-                onPress={() => onChange({ rir: on ? null : r })}
-                style={{
-                  flex: 1,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: on ? colors.ink : colors.surface,
-                }}
-              >
-                <Text
-                  style={[
-                    type.label,
-                    {
-                      fontFamily: fonts.bold,
-                      color: on ? colors.canvas : colors.ink,
-                    },
-                  ]}
-                >
-                  {r === 4 ? '4+' : r}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <View style={{ gap: 10 }}>
-        <SectionHeader title="Dor no joelho" hint="0 = nenhuma · 10 = forte" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {PAIN.map((p) => {
-            const on = feel.kneePain === p;
-            const tone =
-              p === 0
-                ? colors.surface
-                : p <= 3
-                  ? '#8FE3B0'
-                  : p <= 6
-                    ? '#F5C451'
-                    : '#F2836B';
-            return (
-              <Pressable
-                key={p}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`Dor ${p}`}
-                onPress={() => onChange({ kneePain: on ? null : p })}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: on ? tone : colors.surface,
-                  borderWidth: on && p === 0 ? 1.5 : 0,
-                  borderColor: colors.ink,
-                }}
-              >
-                <Text
-                  style={[
-                    type.label,
-                    {
-                      fontFamily: fonts.bold,
-                      color: on && p > 0 ? '#111214' : colors.ink,
-                    },
-                  ]}
-                >
-                  {p}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {feel.kneePain !== null && feel.kneePain >= 5 ? (
-          <Text style={[type.small, { color: colors.danger }]}>
-            Dor alta: reduza a carga ou troque por um exercício de menor impacto
-            no joelho.
-          </Text>
-        ) : null}
-      </View>
-    </>
   );
 }

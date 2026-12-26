@@ -1,17 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { BodyMap } from '../../../src/design-system/BodyMap';
 import {
   Button,
+  Card,
   CheckChip,
   IconButton,
   Screen,
@@ -20,14 +13,15 @@ import {
   Sheet,
   Stepper,
   TextField,
+  ToggleMark,
 } from '../../../src/design-system/components';
+import { ExerciseImage } from '../../../src/design-system/ExerciseImage';
 import { Icon } from '../../../src/design-system/Icon';
 import { useColors } from '../../../src/design-system/theme';
 import { fonts, radii, space, type } from '../../../src/design-system/tokens';
-import { WEEKDAYS_SHORT } from '../../../src/shared/dates';
+import { WEEKDAYS } from '../../../src/shared/dates';
 import {
   exerciseById,
-  GROUP_COLOR,
   GROUP_LABEL,
   GROUPS,
   type MuscleGroup,
@@ -241,7 +235,12 @@ export default function EditPlan() {
         onBack={() => router.back()}
         right={
           existing ? (
-            <IconButton icon="trash" label="Excluir ficha" onPress={remove} />
+            <IconButton
+              icon="trash"
+              label="Excluir ficha"
+              color={colors.danger}
+              onPress={remove}
+            />
           ) : undefined
         }
       />
@@ -254,40 +253,41 @@ export default function EditPlan() {
           autoCapitalize="characters"
           maxLength={3}
           style={{
-            width: 58,
-            height: 58,
-            borderRadius: 29,
+            width: 64,
+            height: 64,
+            borderRadius: 32,
             backgroundColor: colors.accent,
             color: colors.onAccent,
             textAlign: 'center',
             fontFamily: fonts.display,
-            fontSize: letter.length > 1 ? 20 : 28,
+            fontSize: letter.length > 1 ? 20 : 26,
           }}
         />
         <TextInput
           value={title}
           onChangeText={setTitle}
-          placeholder="Nome da ficha (ex.: Pernas)"
+          placeholder="Nome da ficha"
           placeholderTextColor={colors.inkSecondary}
           accessibilityLabel="Nome da ficha"
           maxLength={60}
           style={{
             flex: 1,
+            minWidth: 0,
             color: colors.ink,
             fontFamily: fonts.display,
-            fontSize: 24,
-            letterSpacing: -0.5,
+            fontSize: 28,
+            letterSpacing: -1,
             paddingVertical: 8,
           }}
         />
       </View>
 
-      <View style={{ gap: space.sm }}>
-        <Text style={[type.small, { color: colors.inkSecondary }]}>
+      <View style={{ gap: 10 }}>
+        <Text style={[type.label, { color: colors.inkSecondary }]}>
           Dia da semana
         </Text>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          {WEEKDAYS_SHORT.map((label, i) => {
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {WEEKDAYS.map((label, i) => {
             const on = weekday === i;
             return (
               <Pressable
@@ -297,21 +297,21 @@ export default function EditPlan() {
                 accessibilityLabel={label}
                 onPress={() => setWeekday(on ? null : i)}
                 style={{
-                  flex: 1,
+                  width: 44,
                   height: 44,
-                  borderRadius: 14,
+                  borderRadius: 22,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: on ? colors.ink : colors.surface,
+                  backgroundColor: on ? colors.accent : colors.surface,
                 }}
               >
                 <Text
                   style={[
-                    type.captionStrong,
-                    { color: on ? colors.canvas : colors.inkSecondary },
+                    type.label,
+                    { color: on ? colors.onAccent : colors.inkSecondary },
                   ]}
                 >
-                  {label}
+                  {label[0]}
                 </Text>
               </Pressable>
             );
@@ -319,24 +319,13 @@ export default function EditPlan() {
         </View>
       </View>
 
-      <View style={{ gap: space.lg, paddingTop: space.xs }}>
-        <View>
-          <Text
-            accessibilityRole="header"
-            style={[type.title, { color: colors.ink, fontSize: 24 }]}
-          >
-            Grupos musculares
-          </Text>
-          <Text
-            style={[
-              type.small,
-              { color: colors.inkSecondary, marginTop: 4, fontSize: 14 },
-            ]}
-          >
-            Escolha o que esta ficha vai treinar. Toque no corpo ou nos nomes.
-          </Text>
-        </View>
-        <BodyMap selected={selected} onToggle={toggleGroup} />
+      <Card style={{ gap: 18, marginTop: space.xs }}>
+        <SectionHeader title="Músculos da ficha" hint="toque para marcar" />
+        <BodyMap
+          selected={selected}
+          onToggle={toggleGroup}
+          outline={colors.surface}
+        />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {GROUPS.map((g) => (
             <CheckChip
@@ -347,18 +336,17 @@ export default function EditPlan() {
             />
           ))}
         </View>
-        <Text style={[type.small, { color: colors.inkSecondary }]}>
-          <Text style={{ fontFamily: fonts.bold, color: colors.accentInk }}>
-            {selected.size}{' '}
-            {selected.size === 1 ? 'grupo escolhido' : 'grupos escolhidos'}
-          </Text>{' '}
-          · {items.length} {items.length === 1 ? 'exercício' : 'exercícios'} na
-          ficha
-        </Text>
-      </View>
+      </Card>
 
-      <View style={{ gap: 10 }}>
-        <SectionHeader title="Exercícios" hint="toque para ajustar" />
+      <View style={{ gap: 10, marginTop: 10 }}>
+        <SectionHeader
+          title="Exercícios"
+          hint={
+            items.length
+              ? `${items.length} · ${items.reduce((sum, i) => sum + i.sets, 0)} séries`
+              : undefined
+          }
+        />
         {blocksWithIndex(items).map((block) => {
           const label = blockLabel(block.length);
           const rows = block.map(({ item, index }) => {
@@ -373,71 +361,43 @@ export default function EditPlan() {
                 accessibilityLabel={`${index + 1}. ${ex?.name ?? item.exerciseId}, ${targetLabel(item.sets, item.repsMin, item.repsMax)}${label ? `, ${label.toLowerCase()}` : ''}. Ajustar`}
                 onPress={() => setEditing(index)}
                 style={({ pressed }) => ({
-                  backgroundColor: colors.surface,
-                  borderRadius: radii.row,
-                  paddingVertical: 12,
-                  paddingHorizontal: 14,
+                  borderRadius: 34,
+                  borderWidth: 1,
+                  borderColor: colors.surfaceBorder,
+                  padding: 8,
+                  paddingRight: 20,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 12,
-                  opacity: pressed ? 0.85 : 1,
+                  opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <View
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 17,
-                    backgroundColor: colors.accent,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: fonts.display,
-                      fontSize: 15,
-                      color: colors.onAccent,
-                    }}
-                  >
-                    {index + 1}
-                  </Text>
-                </View>
+                {ex ? (
+                  <ExerciseImage
+                    exercise={ex}
+                    size={48}
+                    radius={24}
+                    animate={false}
+                    frame={0}
+                  />
+                ) : null}
                 <View style={{ flex: 1 }}>
-                  <Text style={[type.itemTitle, { color: colors.ink }]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[type.itemTitle, { color: colors.ink }]}
+                  >
                     {ex?.name ?? item.exerciseId}
                   </Text>
                   <Text
-                    style={[
-                      type.caption,
-                      { color: colors.inkSecondary, marginTop: 2 },
-                    ]}
+                    numberOfLines={1}
+                    style={[type.small, { color: colors.inkSecondary }]}
                   >
-                    <Text
-                      style={{
-                        color: ex ? GROUP_COLOR[ex.group] : colors.inkSecondary,
-                      }}
-                    >
-                      ●
-                    </Text>{' '}
-                    {ex ? GROUP_LABEL[ex.group] : ''} ·{' '}
                     {targetLabel(item.sets, item.repsMin, item.repsMax)}
                     {last ? ` · ${formatKg(last.weightKg)}` : ''}
                     {item.note ? ` · ${item.note}` : ''}
                   </Text>
                 </View>
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    backgroundColor: colors.surfaceMuted,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon name="edit" size={16} color={colors.accentInk} />
-                </View>
+                <Icon name="edit" size={18} color={colors.inkSecondary} />
               </Pressable>
             );
           });
@@ -446,60 +406,36 @@ export default function EditPlan() {
             <View
               key={`block-${block[0].index}`}
               style={{
-                borderWidth: 1.5,
-                borderColor: colors.accent,
-                borderRadius: radii.row + 6,
-                padding: 6,
-                gap: 6,
+                backgroundColor: colors.accentSoft,
+                borderRadius: radii.sheet,
+                padding: 10,
+                gap: 8,
               }}
             >
-              <Text
-                style={[
-                  type.captionStrong,
-                  {
-                    color: colors.accentInk,
-                    paddingHorizontal: 8,
-                    paddingTop: 4,
-                  },
-                ]}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 7,
+                  paddingHorizontal: 10,
+                  paddingTop: 4,
+                }}
               >
-                {label} · um seguido do outro, sem descanso
-              </Text>
+                <Icon name="link" size={15} color={colors.accentInk} />
+                <Text style={[type.smallStrong, { color: colors.accentInk }]}>
+                  {label}, feitos juntos
+                </Text>
+              </View>
               {rows}
             </View>
           );
         })}
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          label="Adicionar exercício"
+          icon="plus"
+          variant="outline"
           onPress={() => setPicking(true)}
-          style={{
-            height: 52,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-          }}
-        >
-          <View
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 15,
-              backgroundColor: colors.accent,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon
-              name="plus"
-              size={16}
-              color={colors.onAccent}
-              strokeWidth={2.6}
-            />
-          </View>
-          <Text style={[type.label, { color: colors.accentInk, fontSize: 15 }]}>
-            Adicionar exercício da biblioteca
-          </Text>
-        </Pressable>
+        />
       </View>
 
       <Sheet
@@ -541,16 +477,17 @@ export default function EditPlan() {
         footer={<Button label="Pronto" onPress={() => setEditing(null)} />}
       >
         {editingItem && editing !== null ? (
-          <View style={{ gap: space.lg }}>
-            <ScrollView horizontal contentContainerStyle={{ gap: space.xl }}>
+          <View style={{ gap: 10 }}>
+            <Stepper
+              label="Séries"
+              value={editingItem.sets}
+              min={1}
+              max={10}
+              onChange={(v) => update(setItems, editing, { sets: v })}
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
               <Stepper
-                label="Séries"
-                value={editingItem.sets}
-                min={1}
-                max={10}
-                onChange={(v) => update(setItems, editing, { sets: v })}
-              />
-              <Stepper
+                stacked
                 label="Reps mín."
                 value={editingItem.repsMin}
                 min={1}
@@ -563,6 +500,7 @@ export default function EditPlan() {
                 }
               />
               <Stepper
+                stacked
                 label="Reps máx."
                 value={editingItem.repsMax}
                 min={1}
@@ -574,7 +512,7 @@ export default function EditPlan() {
                   })
                 }
               />
-            </ScrollView>
+            </View>
             <TextField
               label="Observação (opcional)"
               value={editingItem.note ?? ''}
@@ -585,45 +523,57 @@ export default function EditPlan() {
               maxLength={200}
             />
             {editing < items.length - 1 ? (
-              <View
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel="Fazer junto com o próximo exercício"
+                accessibilityState={{
+                  checked: Boolean(editingItem.linkNext),
+                  disabled:
+                    !editingItem.linkNext && !canLinkNext(items, editing),
+                }}
+                disabled={!editingItem.linkNext && !canLinkNext(items, editing)}
+                onPress={() =>
+                  update(setItems, editing, { linkNext: !editingItem.linkNext })
+                }
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: space.md,
-                  backgroundColor: colors.surfaceMuted,
-                  borderRadius: radii.tile,
-                  padding: 14,
+                  backgroundColor: editingItem.linkNext
+                    ? colors.accentSoft
+                    : colors.surface,
+                  borderRadius: radii.row,
+                  paddingVertical: 14,
+                  paddingHorizontal: 18,
                 }}
               >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[type.label, { color: colors.ink }]}>
+                <Icon
+                  name="link"
+                  size={20}
+                  color={
+                    editingItem.linkNext
+                      ? colors.accentInk
+                      : colors.inkSecondary
+                  }
+                />
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={[type.itemTitle, { color: colors.ink }]}>
                     Fazer junto com o próximo
                   </Text>
-                  <Text style={[type.caption, { color: colors.inkSecondary }]}>
+                  <Text style={[type.small, { color: colors.inkSecondary }]}>
                     {canLinkNext(items, editing) || editingItem.linkNext
-                      ? `Bi-set ou tri-set com ${exerciseById(items[editing + 1].exerciseId)?.name ?? 'o próximo'}, na mesma tela do treino.`
+                      ? `Bi-set ou tri-set com ${exerciseById(items[editing + 1].exerciseId)?.name ?? 'o próximo'}`
                       : 'Um bloco junta no máximo 3 exercícios (tri-set).'}
                   </Text>
                 </View>
-                <Switch
-                  accessibilityLabel="Fazer junto com o próximo exercício"
-                  value={Boolean(editingItem.linkNext)}
-                  disabled={
-                    !editingItem.linkNext && !canLinkNext(items, editing)
-                  }
-                  onValueChange={(v) =>
-                    update(setItems, editing, { linkNext: v })
-                  }
-                  trackColor={{ true: colors.accent, false: colors.muscleOff }}
-                  thumbColor={colors.ink}
-                />
-              </View>
+                <ToggleMark on={Boolean(editingItem.linkNext)} />
+              </Pressable>
             ) : null}
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               <Button
                 label="Subir"
                 icon="arrowUp"
-                variant="outline"
+                variant="secondary"
                 disabled={editing === 0}
                 onPress={() => move(editing, -1)}
                 style={{ flex: 1 }}
@@ -631,7 +581,7 @@ export default function EditPlan() {
               <Button
                 label="Descer"
                 icon="arrowDown"
-                variant="outline"
+                variant="secondary"
                 disabled={editing === items.length - 1}
                 onPress={() => move(editing, 1)}
                 style={{ flex: 1 }}

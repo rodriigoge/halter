@@ -10,12 +10,13 @@ import {
   Sheet,
   TextField,
 } from '../../../src/design-system/components';
+import { Icon } from '../../../src/design-system/Icon';
 import { Logo } from '../../../src/design-system/Logo';
 import {
   useTheme,
   type ThemePreference,
 } from '../../../src/design-system/theme';
-import { space, type } from '../../../src/design-system/tokens';
+import { fonts, space, type } from '../../../src/design-system/tokens';
 import { shortDate } from '../../../src/shared/dates';
 import { signOut, useAuth } from '../../../src/features/auth/AuthProvider';
 import { formatKg } from '../../../src/features/workouts/stats';
@@ -90,7 +91,7 @@ export default function Perfil() {
       <Card
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}
       >
-        <Logo size={56} />
+        <Logo size={64} />
         <View style={{ flex: 1 }}>
           <Text style={[type.title, { color: colors.ink, fontSize: 22 }]}>
             {user?.firstName || 'Você'}
@@ -104,26 +105,38 @@ export default function Perfil() {
         </View>
       </Card>
 
-      <Card style={{ gap: space.md }}>
-        <SectionHeader title="Peso corporal" />
-        <BigNumber
-          value={latest ? formatKg(latest.weightKg, false) : '—'}
-          unit={latest ? 'kg' : undefined}
-        />
-        <Text style={[type.caption, { color: colors.inkSecondary }]}>
-          {latest
-            ? `Última pesagem: ${shortDate(latest.date)}`
-            : 'Nenhuma pesagem ainda.'}
-        </Text>
+      <Card style={{ gap: 18 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ gap: 10 }}>
+            <Text style={[type.overline, { color: colors.inkSecondary }]}>
+              Peso corporal
+            </Text>
+            <BigNumber
+              value={latest ? formatKg(latest.weightKg, false) : '—'}
+              unit={latest ? 'kg' : undefined}
+            />
+            <Text style={[type.small, { color: colors.inkSecondary }]}>
+              {latest
+                ? `Última pesagem: ${shortDate(latest.date)}`
+                : 'Nenhuma pesagem ainda.'}
+            </Text>
+          </View>
+          <Icon name="scale" size={26} color={colors.weight} />
+        </View>
         <Button
           label="Registrar peso de hoje"
-          icon="scale"
-          variant="outline"
+          icon="plus"
           onPress={openWeigh}
         />
       </Card>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 10, marginTop: 6 }}>
         <SectionHeader title="Aparência" />
         <Segmented
           label="Tema"
@@ -133,12 +146,22 @@ export default function Perfil() {
         />
       </View>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 10, marginVertical: 6 }}>
         <SectionHeader title="Seus números" />
-        <Text style={[type.small, { color: colors.inkSecondary }]}>
-          {w.plans.length} fichas · {w.sessions.length} treinos ·{' '}
-          {w.sets.length} séries registradas
-        </Text>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {[
+            { label: 'fichas', value: w.plans.length },
+            { label: 'treinos', value: w.sessions.length },
+            { label: 'séries', value: w.sets.length },
+          ].map((n) => (
+            <Card key={n.label} style={{ flex: 1, padding: 16, gap: 8 }}>
+              <BigNumber value={String(n.value)} size={27} />
+              <Text style={[type.small, { color: colors.inkSecondary }]}>
+                {n.label}
+              </Text>
+            </Card>
+          ))}
+        </View>
       </View>
 
       <Button
@@ -176,6 +199,13 @@ export default function Perfil() {
           autoFocus
           error={error}
           onSubmitEditing={() => void save()}
+          style={{
+            minHeight: 96,
+            textAlign: 'center',
+            fontFamily: fonts.display,
+            fontSize: 44,
+            letterSpacing: -2,
+          }}
         />
       </Sheet>
     </Screen>

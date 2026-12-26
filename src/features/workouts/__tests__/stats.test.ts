@@ -1,6 +1,5 @@
 import {
   formatKg,
-  formatVolume,
   lastPerformance,
   nextPlan,
   personalRecords,
@@ -8,7 +7,6 @@ import {
   setsByGroup,
   targetLabel,
   topSet,
-  volumeKg,
 } from '../stats';
 import type { Plan, Session, SetLog } from '../types';
 
@@ -104,10 +102,6 @@ describe('records and volume', () => {
       { exerciseId: 'supino', weightKg: 34, reps: 8, date: '2026-11-27' },
     ]);
   });
-
-  it('volumeKg sums reps × kg', () => {
-    expect(volumeKg(sets)).toBe(300 + 204 + 272);
-  });
 });
 
 describe('setsByGroup', () => {
@@ -166,8 +160,6 @@ describe('formatting', () => {
     expect(formatKg(32.5)).toBe('32,5 kg');
     expect(formatKg(0)).toBe('peso do corpo');
     expect(formatKg(32.5, false)).toBe('32,5');
-    expect(formatVolume(34120)).toEqual({ value: '34,1', unit: 't' });
-    expect(formatVolume(850.4)).toEqual({ value: '850', unit: 'kg' });
     expect(targetLabel(3, 8, 10)).toBe('3 × 8–10');
     expect(targetLabel(4, 12, 12)).toBe('4 × 12');
     expect(relativeDay('2026-12-07', '2026-12-07')).toBe('Hoje');

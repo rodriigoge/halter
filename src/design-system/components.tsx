@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -13,7 +13,19 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+  KeyboardEvents,
+} from 'react-native-keyboard-controller';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KNEE_COLOR, type KneeImpact } from '../features/exercises/catalog';
 import { Icon, type IconName } from './Icon';
@@ -22,7 +34,7 @@ import { fonts, radii, space, touch, type } from './tokens';
 
 /* Buttons */
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ink';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
 
 export function Button({
   label,
@@ -49,13 +61,11 @@ export function Button({
   const fg =
     variant === 'primary'
       ? colors.onAccent
-      : variant === 'ink'
-        ? '#FFFFFF'
-        : variant === 'danger'
-          ? colors.danger
-          : variant === 'secondary'
-            ? colors.onSecondary
-            : colors.ink;
+      : variant === 'danger'
+        ? colors.danger
+        : variant === 'secondary'
+          ? colors.onSecondary
+          : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -90,7 +100,7 @@ export function Button({
 
 const useButtonStyles = makeStyles((c) => ({
   base: {
-    minHeight: 54,
+    minHeight: 58,
     borderRadius: radii.pill,
     paddingHorizontal: space.xl,
     alignItems: 'center',
@@ -98,36 +108,42 @@ const useButtonStyles = makeStyles((c) => ({
   },
   primary: { backgroundColor: c.accent },
   secondary: { backgroundColor: c.secondary },
-  ink: { backgroundColor: '#111214' },
   outline: {
     backgroundColor: 'transparent',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: c.surfaceBorder,
   },
   danger: {
     backgroundColor: 'transparent',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: c.surfaceBorder,
   },
   content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },
 }));
 
 export function IconButton({
   icon,
   label,
   onPress,
-  filled = false,
+  tone = 'surface',
   size = touch,
+  color,
 }: {
   icon: IconName;
   label: string;
   onPress?: () => void;
-  filled?: boolean;
+  tone?: 'surface' | 'muted' | 'accent' | 'canvas';
   size?: number;
+  color?: string;
 }) {
   const colors = useColors();
-  const fg = filled ? colors.onAccent : colors.onSecondary;
+  const background = {
+    surface: colors.surface,
+    muted: colors.surfaceMuted,
+    accent: colors.accent,
+    canvas: colors.canvas,
+  }[tone];
   return (
     <Pressable
       accessibilityRole="button"
@@ -140,13 +156,16 @@ export function IconButton({
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: filled ? colors.accent : colors.secondary,
-        borderWidth: filled ? 0 : 1,
-        borderColor: colors.surfaceBorder,
+        backgroundColor: background,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={icon} size={20} color={fg} strokeWidth={2.2} />
+      <Icon
+        name={icon}
+        size={20}
+        color={color ?? (tone === 'accent' ? colors.onAccent : colors.ink)}
+        strokeWidth={2.2}
+      />
     </Pressable>
   );
 }
@@ -169,8 +188,6 @@ export function Card({
         {
           backgroundColor: colors.surface,
           borderRadius: radii.card,
-          borderWidth: 1,
-          borderColor: colors.surfaceBorder,
           padding: padded ? space.xl : 0,
         },
         style,
@@ -198,7 +215,7 @@ export function SectionHeader({
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'baseline',
+        alignItems: 'center',
         gap: space.md,
       }}
     >
@@ -209,16 +226,59 @@ export function SectionHeader({
         {title}
       </Text>
       {action ? (
-        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAction}
+          hitSlop={12}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        >
           <Text style={[type.small, { color: colors.inkSecondary }]}>
             {action}
           </Text>
+          <Icon name="chevronRight" size={15} color={colors.inkSecondary} />
         </Pressable>
       ) : hint ? (
-        <Text style={[type.caption, { color: colors.inkSecondary }]}>
-          {hint}
-        </Text>
+        <Text style={[type.small, { color: colors.inkSecondary }]}>{hint}</Text>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * Horizontal list that runs to the screen edges, for children of a Screen
+ * (it cancels the screen's side padding).
+ */
+export function SideScroll({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={{ marginHorizontal: -space.xl, flexGrow: 0 }}
+      contentContainerStyle={{ gap: 10, paddingHorizontal: space.xl }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+/** Fades whatever is behind it into `color`, from top to bottom. */
+export function Fade({ color, from = 0.5 }: { color: string; from?: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', inset: 0 }}
+      accessibilityElementsHidden
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={from} stopColor={color} stopOpacity={0} />
+            <Stop offset="1" stopColor={color} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#fade)" />
+      </Svg>
     </View>
   );
 }
@@ -242,19 +302,20 @@ export function Chip({
       accessibilityState={{ selected }}
       onPress={onPress}
       style={{
-        height: 38,
-        paddingHorizontal: space.lg,
-        borderRadius: 19,
+        height: 44,
+        paddingHorizontal: 18,
+        borderRadius: 22,
         justifyContent: 'center',
-        backgroundColor: selected ? colors.ink : colors.secondary,
-        borderWidth: selected ? 0 : 1,
-        borderColor: colors.surfaceBorder,
+        backgroundColor: selected ? colors.accent : colors.surface,
       }}
     >
       <Text
         style={[
           type.label,
-          { color: selected ? colors.canvas : colors.inkSecondary },
+          {
+            fontFamily: selected ? fonts.semibold : fonts.medium,
+            color: selected ? colors.onAccent : colors.ink,
+          },
         ]}
       >
         {label}
@@ -263,7 +324,7 @@ export function Chip({
   );
 }
 
-/** Outlined pill with a check, used to pick muscle groups. */
+/** Pill with a check when selected, used to pick muscle groups. */
 export function CheckChip({
   label,
   selected,
@@ -280,27 +341,22 @@ export function CheckChip({
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
-        height: 40,
-        paddingLeft: 10,
-        paddingRight: 14,
-        borderRadius: 20,
+        height: 44,
+        paddingHorizontal: 14,
+        borderRadius: 22,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        borderWidth: 1.5,
-        borderColor: selected ? colors.accentInk : colors.muscleOff,
+        gap: 7,
+        backgroundColor: selected ? colors.accentSoft : colors.surfaceMuted,
       }}
     >
-      <Icon
-        name={selected ? 'check' : 'plus'}
-        size={16}
-        color={selected ? colors.accentInk : colors.inkSecondary}
-        strokeWidth={2.6}
-      />
+      {selected ? (
+        <Icon name="check" size={15} color={colors.accentInk} strokeWidth={3} />
+      ) : null}
       <Text
         style={[
           type.label,
-          { color: selected ? colors.ink : colors.inkSecondary },
+          { color: selected ? colors.accentInk : colors.inkSecondary },
         ]}
       >
         {label}
@@ -328,9 +384,9 @@ export function Segmented<T extends string>({
       style={{
         flexDirection: 'row',
         backgroundColor: colors.surface,
-        borderRadius: 26,
+        borderRadius: radii.pill,
         padding: 5,
-        gap: 6,
+        gap: 4,
       }}
     >
       {options.map((option) => {
@@ -343,8 +399,8 @@ export function Segmented<T extends string>({
             onPress={() => onChange(option.value)}
             style={{
               flex: 1,
-              height: 44,
-              borderRadius: 22,
+              height: 46,
+              borderRadius: 23,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: selected ? colors.ink : 'transparent',
@@ -353,10 +409,7 @@ export function Segmented<T extends string>({
             <Text
               style={[
                 type.label,
-                {
-                  fontFamily: fonts.bold,
-                  color: selected ? colors.canvas : colors.inkSecondary,
-                },
+                { color: selected ? colors.canvas : colors.inkSecondary },
               ]}
             >
               {option.label}
@@ -383,50 +436,96 @@ export function Dot({ color, size = 8 }: { color: string; size?: number }) {
   );
 }
 
-/** "Joelho: médio" with a colored dot; the word carries the meaning. */
-export function KneeTag({
-  impact,
-  style,
+/** Small rounded label, with an optional dot or icon. */
+export function Tag({
+  label,
+  dot,
+  icon,
+  color,
+  background,
 }: {
-  impact: KneeImpact;
-  style?: StyleProp<ViewStyle>;
+  label: string;
+  dot?: string;
+  icon?: IconName;
+  color?: string;
+  background?: string;
 }) {
   const colors = useColors();
+  const fg = color ?? colors.ink;
   return (
     <View
-      style={[
-        {
-          alignSelf: 'flex-start',
-          height: 24,
-          paddingHorizontal: space.sm,
-          borderRadius: 12,
-          backgroundColor: colors.surfaceMuted,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 5,
-        },
-        style,
-      ]}
+      style={{
+        alignSelf: 'flex-start',
+        height: 28,
+        paddingHorizontal: 11,
+        borderRadius: 14,
+        backgroundColor: background ?? colors.surfaceMuted,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+      }}
     >
-      <Dot color={KNEE_COLOR[impact]} size={7} />
-      <Text style={[type.captionStrong, { color: colors.ink, fontSize: 11 }]}>
-        Joelho: {impact}
-      </Text>
+      {dot ? <Dot color={dot} size={7} /> : null}
+      {icon ? (
+        <Icon name={icon} size={13} color={fg} strokeWidth={2.4} />
+      ) : null}
+      <Text style={[type.captionStrong, { color: fg }]}>{label}</Text>
     </View>
   );
 }
 
-/** Round badge with the plan letter (lime when highlighted). */
+/** "Joelho: médio" with a colored dot; the word carries the meaning. */
+export function KneeTag({
+  impact,
+  background,
+}: {
+  impact: KneeImpact;
+  background?: string;
+}) {
+  return (
+    <Tag
+      label={`Joelho: ${impact}`}
+      dot={KNEE_COLOR[impact]}
+      background={background}
+    />
+  );
+}
+
+/** The switch drawing; the row around it is what gets pressed. */
+export function ToggleMark({ on }: { on: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        width: 50,
+        height: 30,
+        borderRadius: 15,
+        padding: 3,
+        backgroundColor: on ? colors.accent : colors.muscleOff,
+        alignItems: on ? 'flex-end' : 'flex-start',
+      }}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          backgroundColor: on ? colors.onAccent : '#F7F7F4',
+        }}
+      />
+    </View>
+  );
+}
+
+/** Round badge with the plan letter or a step number. */
 export function LetterBadge({
   letter,
-  size = 54,
+  size = 48,
   highlighted = false,
-  outlined = false,
 }: {
   letter: string;
   size?: number;
   highlighted?: boolean;
-  outlined?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -437,19 +536,13 @@ export function LetterBadge({
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: highlighted
-          ? colors.accent
-          : outlined
-            ? 'transparent'
-            : colors.surfaceMuted,
-        borderWidth: outlined ? 2 : 0,
-        borderColor: colors.accentInk,
+        backgroundColor: highlighted ? colors.accent : colors.surfaceMuted,
       }}
     >
       <Text
         style={{
           fontFamily: fonts.display,
-          fontSize: size * 0.44,
+          fontSize: size * (letter.length > 1 ? 0.3 : 0.4),
           color: highlighted ? colors.onAccent : colors.ink,
         }}
       >
@@ -459,43 +552,54 @@ export function LetterBadge({
   );
 }
 
-/** Ring around the plan letter; progress from 0 to 1. */
-export function ProgressRing({
-  progress,
+/** Plan letter in a glowing disc; one ring segment per exercise. */
+export function StepRing({
   letter,
-  size = 76,
+  caption,
+  steps,
+  done,
+  size = 128,
 }: {
-  progress: number;
   letter: string;
+  caption: string;
+  steps: number;
+  done: number;
   size?: number;
 }) {
   const colors = useColors();
-  const stroke = 5;
-  const r = (size - stroke) / 2;
+  const count = Math.max(1, steps);
+  const r = 66;
   const length = 2 * Math.PI * r;
+  // Round caps add a stroke width to each segment, so the gap covers it.
+  const segment = Math.max(1, length / count - (count > 1 ? 13 : 0));
   return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} accessibilityElementsHidden>
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={colors.surfaceMuted}
-          strokeWidth={stroke}
-        />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={colors.accent}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${length}`}
-          strokeDashoffset={length * (1 - Math.max(0, Math.min(1, progress)))}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+    <View
+      accessible
+      accessibilityLabel={`Ficha ${letter}: ${done} de ${steps} exercícios feitos`}
+      style={{ width: size, height: size }}
+    >
+      <Svg width={size} height={size} viewBox="0 0 150 150">
+        <Defs>
+          <RadialGradient id="glow" cx="50%" cy="62%" r="62%">
+            <Stop offset="0" stopColor="#FF8A1F" />
+            <Stop offset="1" stopColor="#FFD3A3" />
+          </RadialGradient>
+        </Defs>
+        {Array.from({ length: count }, (_, i) => (
+          <Circle
+            key={i}
+            cx={75}
+            cy={75}
+            r={r}
+            fill="none"
+            stroke={i < done ? colors.accent : colors.track}
+            strokeWidth={8}
+            strokeLinecap="round"
+            strokeDasharray={`${segment} ${length - segment}`}
+            transform={`rotate(${(360 / count) * (i + 0.5) - 90 - (segment / length) * 180} 75 75)`}
+          />
+        ))}
+        <Circle cx={75} cy={75} r={53} fill="url(#glow)" />
       </Svg>
       <View
         style={{
@@ -506,9 +610,18 @@ export function ProgressRing({
         }}
       >
         <Text
-          style={{ fontFamily: fonts.display, fontSize: 30, color: colors.ink }}
+          style={{
+            fontFamily: fonts.bold,
+            fontSize: letter.length > 1 ? 24 : 36,
+            lineHeight: 40,
+            letterSpacing: -1.5,
+            color: '#111214',
+          }}
         >
           {letter}
+        </Text>
+        <Text style={[type.captionStrong, { color: '#5A2C00', fontSize: 11 }]}>
+          {caption}
         </Text>
       </View>
     </View>
@@ -519,7 +632,7 @@ export function ProgressRing({
 export function BigNumber({
   value,
   unit,
-  size = 34,
+  size = 46,
   color,
   style,
 }: {
@@ -537,7 +650,7 @@ export function BigNumber({
           fontFamily: fonts.display,
           fontSize: size,
           lineHeight: size * 1.1,
-          letterSpacing: size > 24 ? -1 : -0.3,
+          letterSpacing: -size * 0.045,
           color: color ?? colors.ink,
         },
         style,
@@ -547,7 +660,9 @@ export function BigNumber({
       {unit ? (
         <Text
           style={{
-            fontSize: Math.max(13, size * 0.45),
+            fontFamily: fonts.medium,
+            letterSpacing: 0,
+            fontSize: Math.max(13, size * 0.38),
             color: color ? color : colors.inkSecondary,
           }}
         >
@@ -558,7 +673,10 @@ export function BigNumber({
   );
 }
 
-/* Screen scaffold: safe areas, pull to refresh and room for the tab bar. */
+/*
+ * Screen scaffold: safe areas, pull to refresh, room for the tab bar, and
+ * the field being typed in always scrolled above the keyboard.
+ */
 
 export function Screen({
   children,
@@ -580,7 +698,8 @@ export function Screen({
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={space.xxl}
         style={{ flex: 1 }}
         contentContainerStyle={[
           {
@@ -589,7 +708,7 @@ export function Screen({
             paddingBottom: footer
               ? space.xl
               : insets.bottom + (withTabBar ? 120 : 40),
-            gap: space.lg + 2,
+            gap: 14,
           },
           contentStyle,
         ]}
@@ -606,7 +725,7 @@ export function Screen({
         }
       >
         {children}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {footer ? (
         <View
           style={{
@@ -649,11 +768,9 @@ export function ScreenHeader({
         accessibilityRole="header"
         numberOfLines={1}
         style={[
-          onBack
-            ? { ...type.label, color: colors.inkSecondary }
-            : type.screenTitle,
+          onBack ? { ...type.label, fontSize: 16 } : type.screenTitle,
           {
-            color: onBack ? colors.inkSecondary : colors.ink,
+            color: colors.ink,
             flex: 1,
             textAlign: onBack ? 'center' : 'left',
           },
@@ -742,10 +859,10 @@ export const TextField = forwardRef<
         placeholderTextColor={colors.inkSecondary}
         style={[
           {
-            minHeight: 52,
+            minHeight: 58,
             borderRadius: radii.tile,
             borderWidth: 1,
-            borderColor: error ? colors.danger : colors.surfaceBorder,
+            borderColor: error ? colors.danger : colors.surface,
             backgroundColor: colors.surface,
             paddingHorizontal: space.lg,
             color: colors.ink,
@@ -768,7 +885,7 @@ export const TextField = forwardRef<
   );
 });
 
-/** − value + control for sets, reps and kg. */
+/** − value + control for sets and reps, in a row or stacked (half width). */
 export function Stepper({
   label,
   value,
@@ -776,7 +893,7 @@ export function Stepper({
   step = 1,
   min = 0,
   max = 999,
-  format = (v: number) => String(v),
+  stacked = false,
 }: {
   label: string;
   value: number;
@@ -784,50 +901,62 @@ export function Stepper({
   step?: number;
   min?: number;
   max?: number;
-  format?: (value: number) => string;
+  stacked?: boolean;
 }) {
   const colors = useColors();
-  const clamp = (v: number) =>
-    Math.min(max, Math.max(min, Math.round(v * 100) / 100));
-  const button = (icon: IconName, delta: number, a11y: string) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${a11y} ${label}`}
-      onPress={() => onChange(clamp(value + delta))}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        width: touch,
-        height: touch,
-        borderRadius: radii.field,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.surfaceMuted,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <Icon name={icon} size={18} color={colors.ink} strokeWidth={2.4} />
-    </Pressable>
-  );
+  const change = (delta: number) =>
+    onChange(Math.min(max, Math.max(min, value + delta)));
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={[type.caption, { color: colors.inkSecondary }]}>
+    <View
+      style={{
+        flex: stacked ? 1 : undefined,
+        flexDirection: stacked ? 'column' : 'row',
+        alignItems: stacked ? 'stretch' : 'center',
+        justifyContent: 'space-between',
+        gap: space.sm,
+        padding: 14,
+        borderRadius: radii.row,
+        backgroundColor: colors.surface,
+      }}
+    >
+      <Text
+        style={[type.label, { color: colors.inkSecondary, paddingLeft: 6 }]}
+      >
         {label}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {button('minus', -step, 'Diminuir')}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: stacked ? 0 : 6,
+        }}
+      >
+        <IconButton
+          icon="minus"
+          tone="muted"
+          label={`Diminuir ${label}`}
+          onPress={() => change(-step)}
+        />
         <Text
-          accessibilityLabel={`${label}: ${format(value)}`}
+          accessibilityLabel={`${label}: ${value}`}
           style={{
-            minWidth: 56,
+            minWidth: stacked ? 36 : 44,
             textAlign: 'center',
             fontFamily: fonts.display,
-            fontSize: 20,
+            fontSize: 26,
+            letterSpacing: -0.8,
             color: colors.ink,
           }}
         >
-          {format(value)}
+          {value}
         </Text>
-        {button('plus', step, 'Aumentar')}
+        <IconButton
+          icon="plus"
+          tone="muted"
+          label={`Aumentar ${label}`}
+          onPress={() => change(step)}
+        />
       </View>
     </View>
   );
@@ -850,48 +979,105 @@ export function Sheet({
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollView>(null);
+  const offset = useRef(0);
+
+  // The sheet shrinks to fit above the keyboard; bring the field being
+  // typed in back into what is left of it.
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = KeyboardEvents.addListener('keyboardDidShow', () => {
+      const input = TextInput.State.currentlyFocusedInput();
+      const list = scroll.current?.getNativeScrollRef();
+      if (!input || !list) return;
+      input.measureInWindow((_x, y, _w, height) =>
+        list.measureInWindow((_lx, listY, _lw, listHeight) => {
+          const hidden = y + height + space.lg - (listY + listHeight);
+          if (hidden > 0)
+            scroll.current?.scrollTo({ y: offset.current + hidden });
+        }),
+      );
+    });
+    return () => subscription.remove();
+  }, [visible]);
+
   return (
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
+      navigationBarTranslucent
       animationType="slide"
       onRequestClose={onClose}
     >
-      <Pressable
-        accessibilityLabel="Fechar"
-        onPress={onClose}
-        style={{ flex: 1, backgroundColor: colors.overlay }}
-      />
-      <View
-        style={{
-          backgroundColor: colors.canvas,
-          borderTopLeftRadius: radii.hero,
-          borderTopRightRadius: radii.hero,
-          padding: space.xl,
-          paddingBottom: insets.bottom + space.xl,
-          gap: space.lg,
-          maxHeight: '85%',
-        }}
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={{ flex: 1, justifyContent: 'flex-end' }}
       >
+        <Pressable
+          accessibilityLabel="Fechar"
+          onPress={onClose}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: colors.overlay,
+          }}
+        />
         <View
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+          style={{
+            flexShrink: 1,
+            marginTop: insets.top + space.xxl,
+            backgroundColor: colors.canvas,
+            borderTopLeftRadius: radii.sheet,
+            borderTopRightRadius: radii.sheet,
+            borderWidth: 1,
+            borderBottomWidth: 0,
+            borderColor: colors.surfaceBorder,
+            paddingHorizontal: space.xl,
+            paddingTop: space.md,
+            paddingBottom: insets.bottom + space.xl,
+            gap: space.lg,
+          }}
         >
-          <Text
-            accessibilityRole="header"
-            style={[type.title, { color: colors.ink, flex: 1, fontSize: 22 }]}
+          <View
+            style={{
+              width: 44,
+              height: 5,
+              borderRadius: 3,
+              alignSelf: 'center',
+              backgroundColor: colors.muscleOff,
+            }}
+          />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.md,
+            }}
           >
-            {title}
-          </Text>
-          <IconButton icon="close" label="Fechar" onPress={onClose} />
+            <Text
+              accessibilityRole="header"
+              style={[type.title, { color: colors.ink, flex: 1, fontSize: 24 }]}
+            >
+              {title}
+            </Text>
+            <IconButton icon="close" label="Fechar" onPress={onClose} />
+          </View>
+          <ScrollView
+            ref={scroll}
+            onScroll={(e) => {
+              offset.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
+            keyboardShouldPersistTaps="handled"
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ gap: 10 }}
+          >
+            {children}
+          </ScrollView>
+          {footer}
         </View>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: space.lg }}
-        >
-          {children}
-        </ScrollView>
-        {footer}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

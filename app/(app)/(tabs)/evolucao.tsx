@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { BarRows, LineChart } from '../../../src/design-system/charts';
+import { AreaChart, PillBars } from '../../../src/design-system/charts';
 import {
   BigNumber,
   Card,
@@ -9,29 +9,25 @@ import {
   EmptyState,
   Screen,
   SectionHeader,
+  SideScroll,
+  Tag,
 } from '../../../src/design-system/components';
 import { Icon } from '../../../src/design-system/Icon';
 import { useColors } from '../../../src/design-system/theme';
-import { radii, space, type } from '../../../src/design-system/tokens';
+import { space, type } from '../../../src/design-system/tokens';
 import {
   addDays,
   dayMonth,
   daysBetween,
   today,
 } from '../../../src/shared/dates';
-import {
-  exerciseById,
-  GROUP_COLOR,
-  GROUPS,
-} from '../../../src/features/exercises/catalog';
+import { exerciseById, GROUPS } from '../../../src/features/exercises/catalog';
 import {
   formatKg,
-  formatVolume,
   personalRecords,
   sessionsBetween,
   setsByGroup,
   setsOf,
-  volumeKg,
 } from '../../../src/features/workouts/stats';
 import { useWorkouts } from '../../../src/features/workouts/WorkoutProvider';
 
@@ -66,10 +62,12 @@ export default function Evolucao() {
     const weeks = Math.max(1, span / 7);
     const byGroup = setsByGroup(sets);
     const records = personalRecords({ sessions, sets }).slice(0, 8);
-    return { sessions, sets, weights, weeks, byGroup, records };
+    return { sessions, weights, weeks, byGroup, records };
   }, [w.sessions, w.sets, w.weights, period]);
 
-  const volume = formatVolume(volumeKg(view.sets));
+  const perWeek = GROUPS.map(
+    (g) => Math.round((view.byGroup[g.id] / view.weeks) * 10) / 10,
+  );
   const firstWeight = view.weights[0];
   const lastWeight = view.weights[view.weights.length - 1];
   const delta =
@@ -87,7 +85,7 @@ export default function Evolucao() {
       >
         Evolução
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <SideScroll>
         {PERIODS.map((p) => (
           <Chip
             key={p.id}
@@ -96,7 +94,7 @@ export default function Evolucao() {
             onPress={() => setPeriod(p.id)}
           />
         ))}
-      </View>
+      </SideScroll>
 
       {!hasData ? (
         <EmptyState
@@ -113,46 +111,36 @@ export default function Evolucao() {
             alignItems: 'flex-start',
           }}
         >
-          <View style={{ gap: 4 }}>
-            <Text style={[type.small, { color: colors.inkSecondary }]}>
-              Peso corporal
-            </Text>
+          <View style={{ gap: 10 }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Icon name="scale" size={20} color={colors.weight} />
+              <Text style={[type.bodyStrong, { color: colors.ink }]}>
+                Peso corporal
+              </Text>
+            </View>
             <BigNumber
               value={lastWeight ? formatKg(lastWeight.weightKg, false) : '—'}
               unit={lastWeight ? 'kg' : undefined}
             />
           </View>
           {view.weights.length > 1 ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 10,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: colors.surfaceMuted,
-              }}
-            >
-              <Icon
-                name={delta <= 0 ? 'arrowDown' : 'arrowUp'}
-                size={14}
-                color={colors.ink}
-              />
-              <Text style={[type.captionStrong, { color: colors.ink }]}>
-                {`${Math.abs(delta).toFixed(1).replace('.', ',')} kg`}
-              </Text>
-            </View>
+            <Tag
+              icon={
+                delta === 0 ? undefined : delta < 0 ? 'arrowDown' : 'arrowUp'
+              }
+              color={colors.weight}
+              label={`${Math.abs(delta).toFixed(1).replace('.', ',')} kg`}
+            />
           ) : null}
         </View>
         <View onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}>
           {view.weights.length > 1 ? (
-            <LineChart
+            <AreaChart
               values={view.weights.map((x) => x.weightKg)}
               width={chartWidth}
-              height={90}
-              color={colors.accentInk}
-              background={colors.surface}
+              color={colors.weight}
             />
           ) : (
             <Text style={[type.caption, { color: colors.inkSecondary }]}>
@@ -176,74 +164,52 @@ export default function Evolucao() {
         ) : null}
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: colors.accent,
-            borderRadius: radii.card,
-            padding: 16,
-            gap: 6,
-          }}
-        >
-          <Text style={[type.small, { color: colors.onAccent }]}>Treinos</Text>
-          <BigNumber
-            value={String(view.sessions.length)}
-            color={colors.onAccent}
-          />
-          <Text style={[type.caption, { color: colors.onAccent }]}>
+      <Card
+        style={{
+          backgroundColor: colors.accent,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="dumbbell" size={20} color={colors.onAccent} />
+            <Text style={[type.bodyStrong, { color: colors.onAccent }]}>
+              Treinos
+            </Text>
+          </View>
+          <Text style={[type.label, { color: '#3A1C00' }]}>
             {(view.sessions.length / view.weeks).toFixed(1).replace('.', ',')}{' '}
             por semana
           </Text>
         </View>
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: colors.surface,
-            borderRadius: radii.card,
-            padding: 16,
-            gap: 6,
-          }}
-        >
-          <Text style={[type.small, { color: colors.inkSecondary }]}>
-            Volume
-          </Text>
-          <BigNumber value={volume.value} unit={volume.unit} />
-          <Text style={[type.caption, { color: colors.inkSecondary }]}>
-            {view.sets.length} séries
-          </Text>
-        </View>
-      </View>
-
-      <Card style={{ gap: space.lg }}>
-        <SectionHeader
-          title="Séries por grupo"
-          hint={view.weeks > 1 ? 'média por semana' : undefined}
-        />
-        <BarRows
-          rows={GROUPS.map((g) => ({
-            label: g.label,
-            value: Math.round((view.byGroup[g.id] / view.weeks) * 10) / 10,
-            color: GROUP_COLOR[g.id],
-          }))}
+        <BigNumber
+          value={String(view.sessions.length)}
+          color={colors.onAccent}
         />
       </Card>
 
-      <View style={{ gap: 10 }}>
+      <Card style={{ gap: space.xl }}>
+        <SectionHeader title="Séries por grupo" hint="média por semana" />
+        <PillBars
+          values={perWeek}
+          labels={GROUPS.map((g) => (g.id === 'abdomen' ? 'Abd.' : g.label))}
+          highlight={perWeek.indexOf(Math.max(...perWeek))}
+          color={colors.accent}
+          height={124}
+          showValues
+        />
+      </Card>
+
+      <View style={{ gap: 10, marginTop: space.sm }}>
         <SectionHeader title="Recordes" hint="maior carga" />
         {view.records.length === 0 ? (
           <Text style={[type.small, { color: colors.inkSecondary }]}>
             Os recordes aparecem depois dos primeiros treinos com carga.
           </Text>
         ) : (
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: radii.row,
-              paddingHorizontal: 16,
-              paddingVertical: 4,
-            }}
-          >
+          <View style={{ gap: 10 }}>
             {view.records.map((r, i) => {
               const ex = exerciseById(r.exerciseId);
               return (
@@ -254,21 +220,34 @@ export default function Evolucao() {
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 12,
-                    paddingVertical: 14,
-                    borderBottomWidth: i < view.records.length - 1 ? 1 : 0,
-                    borderBottomColor: colors.divider,
+                    gap: 14,
+                    padding: 10,
+                    paddingRight: 20,
+                    borderRadius: 33,
+                    backgroundColor: colors.surface,
                   }}
                 >
-                  <Icon
-                    name="trophy"
-                    size={18}
-                    color={i < 3 ? colors.accentInk : colors.inkSecondary}
-                  />
+                  <View
+                    style={{
+                      width: 46,
+                      height: 46,
+                      borderRadius: 23,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor:
+                        i < 3 ? colors.accentSoft : colors.surfaceMuted,
+                    }}
+                  >
+                    <Icon
+                      name="trophy"
+                      size={19}
+                      color={i < 3 ? colors.accentInk : colors.inkSecondary}
+                    />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text
                       numberOfLines={1}
-                      style={[type.label, { color: colors.ink }]}
+                      style={[type.itemTitle, { color: colors.ink }]}
                     >
                       {ex?.name ?? r.exerciseId}
                     </Text>
@@ -278,8 +257,11 @@ export default function Evolucao() {
                       {dayMonth(r.date)}
                     </Text>
                   </View>
-                  <Text style={[type.label, { color: colors.ink }]}>
-                    {formatKg(r.weightKg)} × {r.reps}
+                  <Text style={[type.section, { color: colors.ink }]}>
+                    {formatKg(r.weightKg)}{' '}
+                    <Text style={[type.small, { color: colors.inkSecondary }]}>
+                      × {r.reps}
+                    </Text>
                   </Text>
                 </Pressable>
               );

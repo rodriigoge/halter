@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Screen } from '../../../src/design-system/components';
 import { useColors } from '../../../src/design-system/theme';
-import { space, type } from '../../../src/design-system/tokens';
+import { type } from '../../../src/design-system/tokens';
 import { EXERCISES } from '../../../src/features/exercises/catalog';
 import {
   ExerciseRow,
@@ -29,7 +29,7 @@ export default function Exercicios() {
         </Text>
       </View>
       <LibraryFilters filters={filters} />
-      <View style={{ gap: space.md - 2 }}>
+      <View style={{ gap: 10 }}>
         {filters.results.map((e) => (
           <ExerciseRow
             key={e.id}
