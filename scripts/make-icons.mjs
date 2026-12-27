@@ -1,14 +1,16 @@
-// Draws the app icons as PNGs, with no dependencies: an "H" that is also a
-// dumbbell (orange plates for the legs, the bar as the crossbar) with lavender
-// collars on the outside, on a dark background.
+// Draws the app icons as PNGs, with no dependencies: a white kettlebell with a
+// bolt, a pale handle and a pale shaded side, on a sunset gradient.
 // Run: node scripts/make-icons.mjs
 import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const BG = [0x17, 0x18, 0x1b];
-const ORANGE = [0xff, 0x8a, 0x1f];
-const LAVENDER = [0xdc, 0xd6, 0xfb];
+const SUNSET = [
+  [0xff, 0xa2, 0x3a],
+  [0xf2, 0x49, 0x5c],
+];
+const PALE = [0xff, 0xd9, 0xb0];
+const CORAL = [0xf7, 0x66, 0x4f];
 const WHITE = [0xff, 0xff, 0xff];
 const CLEAR = 'clear';
 
@@ -53,45 +55,103 @@ function png(size, rgba) {
 
 /* Shapes, in a 0..100 design space */
 
-/** Rounded rectangle (x, y, w, h, r), rotated `deg` around (px, py). */
-function rect(x, y, w, h, r, deg = 0, px = 0, py = 0, grow = 0) {
-  const a = (-deg * Math.PI) / 180;
-  const cos = Math.cos(a);
-  const sin = Math.sin(a);
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  const hw = w / 2 + grow;
-  const hh = h / 2 + grow;
-  const rr = r + grow;
-  return (X, Y) => {
-    const dx0 = X - px;
-    const dy0 = Y - py;
-    const ux = px + dx0 * cos - dy0 * sin;
-    const uy = py + dx0 * sin + dy0 * cos;
-    const dx = Math.max(Math.abs(ux - cx) - (hw - rr), 0);
-    const dy = Math.max(Math.abs(uy - cy) - (hh - rr), 0);
-    return dx * dx + dy * dy <= rr * rr;
-  };
-}
+/** Rounded square that fills the canvas. */
+const rounded = (r) => (X, Y) => {
+  const dx = Math.max(Math.abs(X - 50) - (50 - r), 0);
+  const dy = Math.max(Math.abs(Y - 50) - (50 - r), 0);
+  return dx * dx + dy * dy <= r * r;
+};
 const full = () => true;
 
-// x, y, width, height, radius in the 0..100 design space.
-const PLATES = [
-  [20, 22, 17, 56, 8],
-  [63, 22, 17, 56, 8],
-];
-const BAR = [35, 45, 30, 10, 4];
-const COLLARS = [
-  [12, 36, 6, 28, 3],
-  [82, 36, 6, 28, 3],
-];
+/** Turns an SVG path (absolute M, L, H, V, Q, C, Z) into a list of points. */
+function flatten(d, steps = 24) {
+  const points = [];
+  let [x, y] = [0, 0];
+  for (const [, cmd, args] of d.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) {
+    const n = (args.match(/-?[\d.]+/g) ?? []).map(Number);
+    if (cmd === 'Z') continue;
+    if (cmd === 'H') n.push(y);
+    if (cmd === 'V') n.unshift(x);
+    const curve = [x, y, ...n];
+    const count = cmd === 'Q' || cmd === 'C' ? steps : 1;
+    for (let i = 1; i <= count; i++) {
+      const t = i / count;
+      const u = 1 - t;
+      const at = (k) =>
+        cmd === 'C'
+          ? u ** 3 * curve[k] +
+            3 * u * u * t * curve[k + 2] +
+            3 * u * t * t * curve[k + 4] +
+            t ** 3 * curve[k + 6]
+          : cmd === 'Q'
+            ? u * u * curve[k] + 2 * u * t * curve[k + 2] + t * t * curve[k + 4]
+            : n[k];
+      points.push([at(0), at(1)]);
+    }
+    [x, y] = points.at(-1);
+  }
+  return points;
+}
 
-/** The mark's layers: orange "H" (plates and bar) and lavender collars. */
-function mark({ h, collar }) {
+/** Skips the costly test for points outside the shape's bounding box. */
+function boxed(points, margin, test) {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const [x0, x1] = [Math.min(...xs) - margin, Math.max(...xs) + margin];
+  const [y0, y1] = [Math.min(...ys) - margin, Math.max(...ys) + margin];
+  return (X, Y) => X >= x0 && X <= x1 && Y >= y0 && Y <= y1 && test(X, Y);
+}
+
+function fill(d) {
+  const points = flatten(d);
+  return boxed(points, 0, (X, Y) => {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [xi, yi] = points[i];
+      const [xj, yj] = points[j];
+      if (yi > Y !== yj > Y && X < ((xj - xi) * (Y - yi)) / (yj - yi) + xi)
+        inside = !inside;
+    }
+    return inside;
+  });
+}
+
+/** A line along the path, with round caps and joins. */
+function stroke(d, width) {
+  const points = flatten(d);
+  if (d.endsWith('Z')) points.push(points[0]);
+  const r2 = (width / 2) ** 2;
+  return boxed(points, width / 2, (X, Y) => {
+    for (let i = 1; i < points.length; i++) {
+      const [ax, ay] = points[i - 1];
+      const dx = points[i][0] - ax;
+      const dy = points[i][1] - ay;
+      const length2 = dx * dx + dy * dy || 1;
+      const t = ((X - ax) * dx + (Y - ay) * dy) / length2;
+      const k = Math.min(Math.max(t, 0), 1);
+      if ((X - ax - k * dx) ** 2 + (Y - ay - k * dy) ** 2 <= r2) return true;
+    }
+    return false;
+  });
+}
+
+// The same paths are in src/design-system/Logo.tsx.
+const HANDLE = 'M37 47L33.5 34Q31 23 42 23H58Q69 23 66.5 34L63 47';
+const BODY =
+  'M50 39C66 39 74 50 74 60C74 69 69 75 64 78H36C31 75 26 69 26 60C26 50 34 39 50 39Z';
+const SHADE = 'M61 36C69 50 68 68 56 80H80V36Z';
+const BOLT = 'M53.5 49L42.5 62H49L46.5 71L57.5 58H51Z';
+
+/** The mark's layers, from back to front. */
+function mark({ body, pale, bolt }) {
+  const inBody = fill(BODY);
+  const inShade = fill(SHADE);
   return [
-    ...COLLARS.map((c) => ({ shape: rect(...c), color: collar })),
-    ...PLATES.map((p) => ({ shape: rect(...p), color: h })),
-    { shape: rect(...BAR), color: h },
+    { shape: stroke(HANDLE, 8.5), color: pale },
+    { shape: inBody, color: body },
+    { shape: (x, y) => inShade(x, y) && inBody(x, y), color: pale },
+    { shape: fill(BOLT), color: bolt },
+    { shape: stroke(BOLT, 1.5), color: bolt },
   ];
 }
 
@@ -99,14 +159,9 @@ function mark({ h, collar }) {
 
 /**
  * Paints the layers in order. `scale` shrinks the art around the middle of
- * the canvas; `offset` moves it (the art sits a little right of and below
- * centre in the design space). Background layers ignore both.
+ * the canvas; background layers ignore it.
  */
-function render(
-  size,
-  layers,
-  { scale = 1, offset = [0, 0], samples = 4 } = {},
-) {
+function render(size, layers, { scale = 1, samples = 4 } = {}) {
   const out = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
@@ -118,14 +173,18 @@ function render(
         for (let sx = 0; sx < samples; sx++) {
           const u = ((px + (sx + 0.5) / samples) / size) * 100;
           const v = ((py + (sy + 0.5) / samples) / size) * 100;
-          const x = 50 + (u - 50) / scale - offset[0];
-          const y = 50 + (v - 50) / scale - offset[1];
+          const x = 50 + (u - 50) / scale;
+          const y = 50 + (v - 50) / scale;
           let color = null;
           for (const layer of layers) {
             const inside = layer.background
               ? layer.shape(u, v)
               : layer.shape(x, y);
-            if (inside) color = layer.color === CLEAR ? null : layer.color;
+            if (!inside) continue;
+            if (layer.color === CLEAR) color = null;
+            else if (typeof layer.color === 'function')
+              color = layer.color(u, v);
+            else color = layer.color;
           }
           if (color) {
             r += color[0];
@@ -145,12 +204,23 @@ function render(
   return png(size, out);
 }
 
-const background = (shape) => ({ shape, color: BG, background: true });
-// The mark takes about two thirds of the square's width, with room around it.
-const MARK_SCALE = 0.88;
 // Android shows only the middle 72 of the 108 units of an adaptive icon.
-const ADAPTIVE_SCALE = MARK_SCALE * (72 / 108);
-const colors = { h: ORANGE, collar: LAVENDER };
+const ADAPTIVE_SCALE = 72 / 108;
+
+/** Diagonal gradient; `scale` is the part of the canvas that it spans. */
+const sunset =
+  (scale = 1) =>
+  (u, v) => {
+    const t = 0.5 + (u + v - 100) / 200 / scale;
+    const k = Math.min(Math.max(t, 0), 1);
+    return SUNSET[0].map((c, i) => c + (SUNSET[1][i] - c) * k);
+  };
+const background = (shape, scale) => ({
+  shape,
+  color: sunset(scale),
+  background: true,
+});
+const colors = { body: WHITE, pale: PALE, bolt: CORAL };
 
 const dir = new URL('../assets/icon/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -160,25 +230,26 @@ const write = (name, data) => {
 };
 
 // iOS / legacy icon: full square, the system rounds the corners.
-write(
-  'icon.png',
-  render(1024, [background(full), ...mark(colors)], { scale: MARK_SCALE }),
-);
+write('icon.png', render(1024, [background(full), ...mark(colors)]));
 // Splash: the icon as a rounded square on the dark splash background.
 write(
   'splash-icon.png',
-  render(512, [background(rect(0, 0, 100, 100, 22)), ...mark(colors)], {
-    scale: MARK_SCALE,
-  }),
+  render(512, [background(rounded(22)), ...mark(colors)]),
 );
-// Android adaptive icon: the background colour comes from app.json and the
-// launcher may crop it to a circle, so the art stays in the safe zone.
+// Android adaptive icon: the launcher crops both layers to its own shape, so
+// the art and the whole gradient stay in the part that is always visible.
+write(
+  'adaptive-background.png',
+  render(1024, [background(full, ADAPTIVE_SCALE)], { samples: 1 }),
+);
 write(
   'adaptive-foreground.png',
   render(1024, mark(colors), { scale: ADAPTIVE_SCALE }),
 );
-// Themed (monochrome) icon: the whole mark in one colour.
+// Themed (monochrome) icon: one colour, with the bolt cut out.
 write(
   'adaptive-monochrome.png',
-  render(1024, mark({ h: WHITE, collar: WHITE }), { scale: ADAPTIVE_SCALE }),
+  render(1024, mark({ body: WHITE, pale: WHITE, bolt: CLEAR }), {
+    scale: ADAPTIVE_SCALE,
+  }),
 );
